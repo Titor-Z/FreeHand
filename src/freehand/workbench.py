@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from freehand import pricing_bridge   # [freehand-plugins hook]
 from freehand import __version__, attachments, gitpaths, limits, safepath, session, workbench_state
 from freehand.runtime import auth, osutil
 from freehand.terminals import Terminal
@@ -492,6 +493,7 @@ class Workbench:
                             "input": meta.get("input_tokens", 0), "output": meta.get("output_tokens", 0),
                             "status": state, "seen": seen.get(s["id"], 0),
                             "summary": str(ended.get("summary") or "") if outcome == state else ""})
+                pricing_bridge.augment_usage_row(row, config, meta)   # [freehand-plugins hook] 费用构成与缓存 token
                 c = self.hub.controllers.get(s["id"])
                 if row["busy"]:                         # for Activity: since when, and what it is at now
                     live = (c.agent.meta if c else None) or meta
@@ -500,6 +502,8 @@ class Workbench:
                                 "steps": live.get("model_calls", 0), "commands": live.get("bash_calls", 0)})
                 rows.append(row)
             return {"items": rows,
+              "currency": pricing_bridge.published_currency(),   # [freehand-plugins hook]
+              "currencyCode": pricing_bridge.published_currency_code(),   # [freehand-plugins hook]
               "note": "Local session estimates, not a provider bill or remaining subscription quota."}
         if action == "limits":
             rows = []

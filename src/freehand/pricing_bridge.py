@@ -25,7 +25,7 @@ PLUGIN_ASSET_SCOPE = re.compile(r"/api/plugins/[a-z0-9][a-z0-9-]*/ui/[A-Za-z0-9_
 # 发布价格表缓存：路径、修改时间（纳秒）与 (连接 id, 模型名) 到每 token 单价的映射。
 _PRICING_TABLE_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "entries": {}}
 # 发布货币缓存：路径、修改时间（纳秒）与显示符号。
-_CURRENCY_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "symbol": "$"}
+_CURRENCY_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "symbol": "$", "code": "USD"}
 
 
 def publish_path() -> str:
@@ -80,16 +80,64 @@ def published_currency() -> str:
         return "$"
     cache = _CURRENCY_CACHE
     if cache["path"] != path or cache["mtime_ns"] != mtime_ns:
-        symbol = "$"
+        symbol, code = "$", "USD"
         try:
             data = json.loads(osutil.read_text(path))
             currency = data.get("currency") if isinstance(data, dict) and data.get("schema") == SCHEMA else None
             if isinstance(currency, dict) and isinstance(currency.get("symbol"), str) and currency["symbol"]:
                 symbol = currency["symbol"]
+                if isinstance(currency.get("code"), str) and currency["code"]:
+                    code = currency["code"]
         except (OSError, ValueError):
             pass
-        cache.update(path=path, mtime_ns=mtime_ns, symbol=symbol)
+        cache.update(path=path, mtime_ns=mtime_ns, symbol=symbol, code=code)
     return cache["symbol"]
+
+
+def published_currency_code() -> str:
+    """Cost display currency code published with the symbol (USD when none); defaults to USD."""
+    published_currency()
+    return _CURRENCY_CACHE["code"]
+
+
+def _rates_for(cfg: dict[str, Any]) -> dict[str, Any] | None:
+    """会话当前生效费率：与 Agent._rates() 同优先级（会话配置 → 发布价 → 内置 PRICING → models.json）。"""
+    from freehand.runtime import agent as agent_mod
+    model = str(cfg.get("model") or "")
+    rates = (cfg.get("pricing_per_token") or external_pricing(cfg)
+             or agent_mod.PRICING.get(agent_mod.base_model(model)) or agent_mod.cached_pricing(model) or None)
+    return rates if isinstance(rates, dict) and rates else None
+
+
+def augment_usage_row(row: dict[str, Any], cfg: dict[str, Any], meta: dict[str, Any]) -> None:
+    """为用量页会话行补充费用构成：输入（命中缓存 / 未命中缓存）、缓存写、输出。
+
+    费用按当前生效费率估算（plain = input - cached - written），再按比例缩放到该会话已记录的
+    cost_usd，保证各分项之和与总费用一致；使用订阅/无费率时 costParts 为 None。
+    """
+    inp = int(meta.get("input_tokens") or 0)
+    cached = int(meta.get("cached_tokens") or 0)
+    written = int(meta.get("cache_write_tokens") or 0)
+    out = int(meta.get("output_tokens") or 0)
+    plain = max(inp - cached - written, 0)
+    row.update({"cached": cached, "written": written, "calls": int(meta.get("model_calls") or 0)})
+    rates = _rates_for(cfg) if row.get("cost_known", True) else None
+    if not rates or not row.get("cost", 0):
+        row["costParts"] = None
+        return
+    parts = {
+        "inputMiss": plain * float(rates.get("input", 0)),
+        "inputHit": cached * float(rates.get("cached_input", 0)),
+        "cacheWrite": written * float(rates.get("cache_write", rates.get("input", 0))),
+        "output": out * float(rates.get("output", 0)),
+    }
+    total = sum(parts.values())
+    recorded = float(row.get("cost") or 0)
+    if total > 0:
+        scale = recorded / total if recorded > 0 else 0.0
+        row["costParts"] = {key: round(value * scale, 9) for key, value in parts.items()}
+    else:
+        row["costParts"] = None
 
 
 def ticket_allows_plugin(path: str, scope: str) -> bool:

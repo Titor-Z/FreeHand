@@ -230,6 +230,8 @@
     body.dataset.section = key;
     host.replaceChildren(body);
     body.append(text(tr("Loading…", "加载中…")));
+    // [freehand-plugins hook] 插件可接管指定工作台面板（如用量页的自定义视图）
+    if (await window.FreeHandPlugins?.renderWorkbenchPanel?.(key, body, options)) return;
     try {
       await panels[key](body, view.session, options);
     } catch (error) {

@@ -659,5 +659,48 @@ function permissionDialog(request) {
     };
   }
 
-  window.FreeHandPlugins = { install, extendSettings, attachSettings, isPluginTab: (tab) => pluginTabOf(tab) !== null };
+  // 工作台面板接管：按已安装列表找启用、允许 ui.panel 且声明了该面板的插件，动态 import 其 ui 模块并调用 panel(key, host)。
+  // 返回 true 表示已由插件绘制；任何失败返回 false，回退官方默认面板。
+  const panelModules = new Map();
+  async function loadPanelModule(record) {
+    const cacheKey = `${record.id}@${record.sha256 || record.version || ""}`;
+    if (panelModules.has(cacheKey)) return panelModules.get(cacheKey);
+    const path = `/api/plugins/${encodeURIComponent(record.id)}/ui/index.js`;
+    const { ticket } = await api(`/api/ticket?scope=${encodeURIComponent(path)}`);
+    const loaded = await import(withTicket(path, ticket));
+    panelModules.set(cacheKey, loaded);
+    return loaded;
+  }
+  async function renderWorkbenchPanel(key, body) {
+    const bridge = window.freehand?.plugins;
+    if (!bridge?.list) return false;
+    try {
+      const reply = await bridge.list();
+      if (!reply?.ok) return false;
+      const record = (reply.result || []).find((item) => {
+        if (!(item.status === "active" || item.status === "loaded")) return false;
+        const modes = Object.fromEntries((item.permissions || []).map((p) => [p.name, p.mode]));
+        return Array.isArray(item.ui_panels) && item.ui_panels.includes(key) && modes["ui.panel"] === "allow";
+      });
+      if (!record) return false;
+      const module = await loadPanelModule(record);
+      const draw = module.panel || module.renderPanel;
+      if (typeof draw !== "function") return false;
+      const host = {
+        usage: () => api("/api/workbench/usage"),
+        limits: () => api("/api/workbench/limits").catch(() => ({ items: [] })),
+        toast: (message) => toast(message),
+      };
+      const view = await draw(key, host);
+      if (!view) return false;
+      body.replaceChildren(view);
+      return true;
+    } catch (error) {
+      console.warn("[freehand-plugins] panel override failed:", error);
+      return false;
+    }
+  }
+
+  window.FreeHandPlugins = { install, extendSettings, attachSettings, renderWorkbenchPanel,
+    isPluginTab: (tab) => pluginTabOf(tab) !== null };
 })();
