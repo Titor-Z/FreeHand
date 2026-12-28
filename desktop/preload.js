@@ -61,5 +61,3 @@ contextBridge.exposeInMainWorld("freehandDesktop", {
   onCommand: (listener) => ipcRenderer.on("command", (event, name, value) => listener(name, value)),
 });
 
-// [freehand-plugins hook] 插件窄桥
-require("./plugin-preload").install(contextBridge, ipcRenderer);

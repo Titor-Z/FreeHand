@@ -28,6 +28,8 @@ let address = null;                                   // the page's address, tok
 let allowedOrigin = null;                             // updated whenever keepServer starts a server on a new port
 // [freehand-plugins hook] 本地插件宿主：插件 sidecar、插件 IPC、权限流转与冒烟扩展，见 FreeHand-Custom/docs/UPSTREAM.md
 const pluginHost = require("./plugin-host").install({ app, ipcMain, dialog, currentWindow: () => win, trusted, assertTrusted });
+// [freehand-plugins hook] 性能调优：Chromium/V8 启动参数，见 FreeHand-Custom/docs/UPSTREAM.md
+require("./plugin-performance").install(app);
 
 // An app started from the Finder or a launcher does not get the shell's PATH, so the usual install locations are
 // looked at too. FREEHAND_BIN names the command outright.
@@ -266,7 +268,8 @@ function createWindow(url) {
     backgroundColor: nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff",
     ...windowChrome(process.platform, nativeTheme?.shouldUseDarkColors),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false,
-                      sandbox: true, backgroundThrottling: !SMOKE },
+                      sandbox: true, backgroundThrottling: !SMOKE,
+                      ...require("./plugin-performance").windowPreferences() },   // [freehand-plugins hook] 关闭拼写检查等内存优化
   });
   if (!app.isPackaged) {
     require("./development").install(win.webContents.session,

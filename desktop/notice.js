@@ -57,7 +57,7 @@ function createNotices({ BrowserWindow, screen, platform = process.platform, onO
     // pointer is over one, and which one was clicked
     resized(sender, value) {
       if (!win || win.isDestroyed() || sender !== win.webContents) return;
-      if (!Number(value)) { win.hide(); return; }
+      if (!Number(value)) { win.hide(); require("./plugin-performance").releaseNotice(win); return; }   // [freehand-plugins hook] 通知清空后空闲销毁窗口
       if (win.isVisible()) return;
       place();
       win.showInactive();

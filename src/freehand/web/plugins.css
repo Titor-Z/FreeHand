@@ -100,3 +100,8 @@ dialog.settings .pane[data-plugin="price-manager"] > .lede { margin: 2px 0 12px;
 dialog.settings .pane[data-plugin="price-manager"] > .btn { margin-bottom: 12px; }
 dialog.settings .pane[data-plugin="price-manager"] > .pricer-form { margin-top: 0; }
 dialog.settings .card.off .what b, dialog.settings .card.off .what span { color: var(--muted); }
+
+
+/* 性能优化（本地新增）：长会话中屏幕外的消息跳过布局与绘制，降低首屏耗时与渲染内存。
+   FreeHand 上游已有 32 轮/512KB 分页、工具输出折叠与图片懒加载，这里只补浏览器视口外跳过。 */
+#log > * { content-visibility: auto; contain-intrinsic-size: auto 160px; }

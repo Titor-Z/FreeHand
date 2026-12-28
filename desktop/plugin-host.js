@@ -7,6 +7,13 @@ const path = require("node:path");
 const { PluginSidecar } = require("./plugin-sidecar");
 
 function install({ app, ipcMain, dialog, currentWindow, trusted, assertTrusted }) {
+  // 渲染层插件窄桥：沙箱 preload 不能 require 本地文件，改由主进程通过 session.setPreloads 附加注册。
+  app.whenReady().then(() => {
+    const { session } = require("electron");
+    const preloadFile = path.join(__dirname, "plugin-preload.js");
+    const existing = session.defaultSession.getPreloads();
+    if (!existing.includes(preloadFile)) session.defaultSession.setPreloads([...existing, preloadFile]);
+  });
   let pluginSidecar = null;                             // 插件 sidecar，随应用启动并随退出清理
   let stateWatchTimer = null;
   let stateEventSeq = 0;

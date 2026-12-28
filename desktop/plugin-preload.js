@@ -1,8 +1,9 @@
 // FreeHand-Custom 插件窄桥（本地加载层）：只暴露 window.freehand.plugins 的固定方法与事件订阅，
-// 不暴露 sidecar 端口、令牌或任意 RPC。由 preload.js 通过 [freehand-plugins hook] 调用 install()。
-// 说明与合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
-function install(contextBridge, ipcRenderer) {
-  contextBridge.exposeInMainWorld("freehand", {
+// 不暴露 sidecar 端口、令牌或任意 RPC。作为 session 附加 preload 独立执行（plugin-host 通过 session.setPreloads 注册），
+// 因为沙箱 preload 不能 require 本地文件；说明与合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("freehand", {
     plugins: {
       status: () => ipcRenderer.invoke("plugins-status"),
       capabilities: () => ipcRenderer.invoke("plugins-capabilities"),
@@ -38,8 +39,5 @@ function install(contextBridge, ipcRenderer) {
       }),
       reload: (id) => ipcRenderer.invoke("plugins-reload", id ? String(id) : ""),
       uninstall: (id) => ipcRenderer.invoke("plugins-uninstall", String(id || "")),
-    },
-  });
-}
-
-module.exports = { install };
+  },
+});
