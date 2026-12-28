@@ -686,9 +686,13 @@ function permissionDialog(request) {
       const module = await loadPanelModule(record);
       const draw = module.panel || module.renderPanel;
       if (typeof draw !== "function") return false;
+      // 用量数据由 Zig sidecar 解析 journal 并聚合（usage.query），页面只渲染返回结果。
       const host = {
-        usage: () => api("/api/workbench/usage"),
-        limits: () => api("/api/workbench/limits").catch(() => ({ items: [] })),
+        usage: async (params = {}) => {
+          const reply = await window.freehand.plugins.call(record.id, "usage.query", params);
+          if (!reply?.ok) throw new Error(typeof reply.error === "string" ? reply.error : reply?.error?.code || "UsageQueryFailed");
+          return reply.result;
+        },
         toast: (message) => toast(message),
       };
       const view = await draw(key, host);
