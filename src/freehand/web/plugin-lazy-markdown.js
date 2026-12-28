@@ -23,7 +23,7 @@
         for (const entry of entries) {
           if (entry.isIntersecting) this.#materialize(entry.target);
         }
-        this.#prune();
+        this.prune();
       }, { rootMargin: ROOT_MARGIN });
       return this.observer;
     }
@@ -74,7 +74,7 @@
     }
 
     /** 清理已经从文档移除的延迟节点，避免切换会话后残留引用。 */
-    #prune() {
+    prune() {
       for (const node of [...this.pending.keys()]) {
         if (!node.isConnected) {
           this.pending.delete(node);
@@ -89,7 +89,7 @@
       const log = document.getElementById("log");
       if (!log) return;
       this.installed = true;
-      new MutationObserver(() => this.#prune()).observe(log, { childList: true });
+      new MutationObserver(() => this.prune()).observe(log, { childList: true });
     }
   }
 
@@ -97,5 +97,6 @@
   window.FreeHandLazyMarkdown = {
     defer: (node, text) => lazy.defer(node, text),
     materializeAll: (scope) => lazy.materializeAll(scope),
+    prune: () => lazy.prune(),
   };
 })();

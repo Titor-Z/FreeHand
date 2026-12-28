@@ -47,7 +47,7 @@ class PerformanceTuner {
   static install(app) {
     if (app.__freehandPerformanceInstalled) return;
     app.__freehandPerformanceInstalled = true;
-    PerformanceTuner.#appendTokens(app, "js-flags", ["--optimize-for-size", "--max-old-space-size=256"]);
+    PerformanceTuner.#appendTokens(app, "js-flags", ["--expose-gc", "--optimize-for-size", "--max-old-space-size=256"]);
     PerformanceTuner.#appendTokens(app, "disable-features", [
       "SpareRendererForSitePerProcess", "Translate", "BackForwardCache", "MediaRouter",
       "OptimizationHints", "AutofillServerCommunication", "InterestFeedContentSuggestions",
