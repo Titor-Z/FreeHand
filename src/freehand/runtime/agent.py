@@ -43,6 +43,12 @@ import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterator, NamedTuple
+# [freehand-plugins hook] 计价器桥接（本地增量，见 pricing_bridge.py）
+try:
+    from freehand.pricing_bridge import external_pricing, published_currency
+except ImportError:                    # 作为独立脚本运行时没有包路径
+    def external_pricing(cfg): return None
+    def published_currency(): return "$"
 
 try:                                   # imported as freehand.runtime.agent
     from . import auth as _auth
@@ -155,72 +161,6 @@ PRICING: dict[str, dict[str, Any]] = {
                  "long_above": 200_000},
     "grok-4": _per_million(3.00, 0.75, 3.00, 15.00),
 }
-
-
-# 计价器发布的全局价格表缓存：路径、修改时间（纳秒）与 (连接 id, 模型名) 到每 token 单价的映射。
-_PRICING_TABLE_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "entries": {}}
-
-
-def external_pricing(cfg: dict[str, Any]) -> dict[str, Any] | None:
-    """Per-token pricing published by a pricing plugin at ~/.FreeHand/pricing.json, keyed by connection id and model.
-
-    The file is global: every conversation using the same configured connection and model gets the same rate.
-    It is re-read only when its modification time changes; a missing or malformed file falls back silently.
-    """
-    connection = str(cfg.get("connection_id") or "")
-    model = str(cfg.get("model") or "")
-    if not connection or not model:
-        return None
-    path = os.path.join(os.path.expanduser("~"), ".FreeHand", "pricing.json")
-    try:
-        mtime_ns = os.stat(path).st_mtime_ns
-    except OSError:
-        return None
-    cache = _PRICING_TABLE_CACHE
-    if cache["path"] != path or cache["mtime_ns"] != mtime_ns:
-        entries: dict[tuple[str, str], dict[str, float]] = {}
-        try:
-            data = json.loads(_osutil.read_text(path))
-            if isinstance(data, dict) and data.get("schema") == "freehand-pricing/1":
-                for entry in data.get("entries") or []:
-                    if not isinstance(entry, dict):
-                        continue
-                    provider, name, pricing = entry.get("provider"), entry.get("model"), entry.get("pricing")
-                    if not isinstance(provider, str) or not isinstance(name, str) or not isinstance(pricing, dict):
-                        continue
-                    try:
-                        entries[(provider, name)] = {key: float(pricing[key]) for key in
-                                                     ("input", "cached_input", "cache_write", "output")}
-                    except (KeyError, TypeError, ValueError):
-                        continue
-        except (OSError, ValueError):
-            entries = {}
-        cache.update(path=path, mtime_ns=mtime_ns, entries=entries)
-    return cache["entries"].get((connection, model))
-
-
-_CURRENCY_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "symbol": "$"}
-
-
-def published_currency() -> str:
-    """Cost display symbol published by the pricing plugin in ~/.FreeHand/pricing.json; defaults to $."""
-    path = os.path.join(os.path.expanduser("~"), ".FreeHand", "pricing.json")
-    try:
-        mtime_ns = os.stat(path).st_mtime_ns
-    except OSError:
-        return "$"
-    cache = _CURRENCY_CACHE
-    if cache["path"] != path or cache["mtime_ns"] != mtime_ns:
-        symbol = "$"
-        try:
-            data = json.loads(_osutil.read_text(path))
-            currency = data.get("currency") if isinstance(data, dict) and data.get("schema") == "freehand-pricing/1" else None
-            if isinstance(currency, dict) and isinstance(currency.get("symbol"), str) and currency["symbol"]:
-                symbol = currency["symbol"]
-        except (OSError, ValueError):
-            pass
-        cache.update(path=path, mtime_ns=mtime_ns, symbol=symbol)
-    return cache["symbol"]
 
 
 def cached_pricing(model: str) -> dict[str, Any] | None:
@@ -1532,6 +1472,7 @@ class Agent:
 
     def _rates(self, inp: int) -> dict[str, Any]:
         model = str(self.cfg.get("model"))
+        # [freehand-plugins hook] 计价器发布的外部单价优先于内置价格
         pr = (self.cfg.get("pricing_per_token") or external_pricing(self.cfg)
               or PRICING.get(base_model(model)) or cached_pricing(model) or {})
         return pr["long"] if pr.get("long") and inp > int(pr.get("long_above") or LONG_CONTEXT_ABOVE) else pr
@@ -1889,7 +1830,7 @@ class Agent:
     # ---- loop ----------------------------------------------------------------------------------------------------------- #
     def status_line(self) -> str:
         m = self.meta
-        cost = f" | {published_currency()}{m['cost_usd']:.2f}" if m.get("cost_known", True) else ""
+        cost = f" | {published_currency()}{m['cost_usd']:.2f}" if m.get("cost_known", True) else ""   # [freehand-plugins hook]
         window = f" / {int(self.cfg['context_window']):,}" if self.cfg.get("context_window") else ""
         used = m["last_context_tokens"]
         if self.cfg.get("provider") == _providers.COPILOT and self.context_est is not None:
@@ -1905,7 +1846,7 @@ class Agent:
         self.journal("finish", status=status, summary=summary[:2000])
         self.save_transcript()
         self.save_meta()
-        cost = f"{published_currency()}{self.meta['cost_usd']:.2f}" if self.meta.get("cost_known", True) else "cost unknown"
+        cost = f"{published_currency()}{self.meta['cost_usd']:.2f}" if self.meta.get("cost_known", True) else "cost unknown"   # [freehand-plugins hook]
         self.log(f"finished: {status} after {self.meta['turn']} turns, {cost}")
 
     def start(self) -> bool:

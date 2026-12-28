@@ -43,6 +43,7 @@ from freehand.control import IMAGES_MAX, ControlError, Controller, history
 from freehand.html_preview import HTML_FILES, HTMLPreviews
 from freehand.runtime import auth, osutil, providers
 from freehand.runtime.agent import Resume, plan_signs
+from freehand import pricing_bridge   # [freehand-plugins hook]
 
 WEB = Path(__file__).resolve().parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -286,8 +287,8 @@ class Hub:
             scope = item[0]
         if scope == "/api/workbench/bootstrap.js":
             return path == scope
-        if scope.startswith("/api/plugins/") and "/ui/" in scope:
-            return path == scope                  # 插件界面资源：一张票据只对应一个文件
+        if pricing_bridge.ticket_allows_plugin(path, scope):   # [freehand-plugins hook]
+            return True
         if scope.startswith("/api/sessions/") and scope.endswith("/") and path.startswith(scope):
             # A ticket that ends up in a copied image URL must not read the whole session.
             return path[len(scope):].split("/", 1)[0] in TICKET_ROUTES
@@ -962,24 +963,13 @@ class Handler(BaseHTTPRequestHandler):
     def get(self, path: str, query: dict[str, str]) -> None:
         hub = self.hub
         parts = [p for p in path.split("/") if p]
-        if len(parts) == 5 and parts[:2] == ["api", "plugins"] and parts[3] == "ui":
-            plugin_id, asset = parts[2], parts[4]
-            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", plugin_id) or asset in (".", "..") or asset.startswith("."):
-                raise ApiError(404, "No such plugin asset.")
-            root = (auth.home() / "plugins" / plugin_id / "ui").resolve()
-            target = (root / asset).resolve()
-            if target.parent != root or not target.is_file():
-                raise ApiError(404, "No such plugin asset.")
-            kinds = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-                     ".json": "application/json; charset=utf-8", ".html": "text/html; charset=utf-8",
-                     ".svg": "image/svg+xml"}
-            self.reply(200, target.read_bytes(), kinds.get(target.suffix, "application/octet-stream"))
+        if pricing_bridge.serve_plugin_asset(self, parts):   # [freehand-plugins hook] 插件 ui/ 静态资源
             return
         if parts == ["api", "ticket"]:
             scope = str(query.get("scope") or "")
             if not (scope == "/api/workbench/bootstrap.js"
                     or re.fullmatch(r"/api/sessions/[A-Za-z0-9_.-]+/", scope)
-                    or re.fullmatch(r"/api/plugins/[a-z0-9][a-z0-9-]*/ui/[A-Za-z0-9_.-]+", scope)):
+                    or pricing_bridge.ticket_scope_allowed(scope)):   # [freehand-plugins hook]
                 raise ApiError(400, "That scope cannot receive a ticket.")
             self.json({"ticket": hub.issue_ticket(scope, str(query.get("held") or "")), "expires_in": TICKET_TTL_S})
         elif parts == ["api", "workbench", "bootstrap.js"]:

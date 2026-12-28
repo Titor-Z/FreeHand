@@ -45,7 +45,8 @@ from rich.text import Text
 from freehand import (__version__, attachments, brand, cli, connections, export, hooks, inputs, meter, questions,
                       session, style, tui, updates, usercommands)
 from freehand.runtime import auth, osutil, providers
-from freehand.runtime.agent import PRICING, Agent, Cancelled, SessionBusy, base_model, image_part, plan_signs, published_currency
+from freehand.runtime.agent import PRICING, Agent, Cancelled, SessionBusy, base_model, image_part, plan_signs
+from freehand.pricing_bridge import published_currency   # [freehand-plugins hook]
 from freehand.snapshots import SnapshotConflict, SnapshotError, Snapshots, warm_async
 from freehand.terminal_theme import TerminalTheme
 
@@ -191,7 +192,7 @@ def cost_text(agent: Agent, long: bool = True) -> str:
     m = agent.meta
     if not m.get("cost_known", True) or not m["input_tokens"]:
         return ""
-    symbol = published_currency()
+    symbol = published_currency()   # [freehand-plugins hook]
     if m.get("auth") == "chatgpt":
         return f"≈{symbol}{m['cost_usd']:.2f}" + (" at API prices" if long else "")
     return f"{symbol}{m['cost_usd']:.2f}"
@@ -3582,7 +3583,7 @@ def session_rows(found: list[dict[str, Any]], folders: bool = False) -> list[tup
         m = s.get("meta") or {}
         cost = ""
         if m.get("cost_known", True) and float(m.get("cost_usd") or 0) >= 0.01:
-            cost = f" · {'≈' if m.get('auth') == 'chatgpt' else ''}{published_currency()}{float(m.get('cost_usd') or 0):.2f}"
+            cost = f" · {'≈' if m.get('auth') == 'chatgpt' else ''}{published_currency()}{float(m.get('cost_usd') or 0):.2f}"   # [freehand-plugins hook]
         calls = f"{s['turns']} call{'s' * (s['turns'] != 1)}"
         title = s["title"] or "(no title)"
         if folders:                                  # the folder first, and a title short enough to leave it room
