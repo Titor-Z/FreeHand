@@ -1055,9 +1055,9 @@ class Handler(BaseHTTPRequestHandler):
             if before or mode == "sent":
                 if not re.fullmatch(r"[0-9]{1,12}:[0-9]{1,20}", before):
                     raise ApiError(400, "Invalid history cursor.")
-                page = c.history_index.page(c.dir, before, sent_only=mode == "sent")
+                page = c.history_index.page(c.dir, before, sent_only=mode == "sent", **pricing_bridge.history_page_limits(query))  # [freehand-plugins hook] 缩小每页渲染窗口
             else:
-                page = c.opening_history(recent=mode == "recent")
+                page = c.opening_history(recent=mode == "recent", **pricing_bridge.history_page_limits(query))  # [freehand-plugins hook] 缩小每页渲染窗口
             if page is None:
                 raise ApiError(409, "Conversation changed. Reopen it to see earlier messages.", "history_changed")
             if before:

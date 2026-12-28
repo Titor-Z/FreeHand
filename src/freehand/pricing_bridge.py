@@ -3,7 +3,8 @@
 集中放置插件体系对官方运行时的全部新增逻辑，官方文件只保留 [freehand-plugins hook] 一行调用：
 - external_pricing(): 读取计价器发布的 ~/.FreeHand/pricing.json（按连接 id + 模型名命中，mtime 缓存）；
 - published_currency(): 读取同一文件根上的 currency.symbol，作为全局费用显示符号（默认 $）；
-- serve_plugin_asset() / ticket_scope_allowed() / ticket_allows_plugin(): 插件界面静态资源与一次性票据。
+- serve_plugin_asset() / ticket_scope_allowed() / ticket_allows_plugin(): 插件界面静态资源与一次性票据；
+- history_page_limits(): 会话历史分页窗口上限（默认 10 轮 / 160 行 / 200KB），只渲染最近视窗附近的消息。
 
 说明与上游合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
 """
@@ -123,3 +124,18 @@ def serve_plugin_asset(handler: Any, parts: list[str]) -> bool:
              ".svg": "image/svg+xml"}
     handler.reply(200, target.read_bytes(), kinds.get(target.suffix, "application/octet-stream"))
     return True
+
+
+def history_page_limits(query: dict[str, Any]) -> dict[str, int]:
+    """会话历史分页的页大小上限（本地性能优化）：默认 10 轮 / 160 行 / 200KB，可由查询参数覆盖并限幅。
+
+    只影响每次打开会话/加载更早消息时渲染的 DOM 规模，完整历史仍可按页继续加载。
+    """
+    def clamp(name: str, default: int, low: int, high: int) -> int:
+        try:
+            value = int(query.get(name, default))
+        except (TypeError, ValueError):
+            value = default
+        return max(low, min(high, value))
+    return {"max_turns": clamp("turns", 10, 1, 32), "max_lines": clamp("lines", 160, 20, 420),
+            "max_bytes": clamp("bytes", 200 * 1024, 16 * 1024, 512 * 1024)}

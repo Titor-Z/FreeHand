@@ -5936,6 +5936,7 @@ function closeDrawer() {
   view.drawer = null;
   view.drawerCommit = null;
   $("drawer").hidden = true;
+  window.FreeHandLifecycle?.onDrawerClosed?.();   // [freehand-plugins hook] 抽屉关闭后丢弃面板 DOM
   $("app").classList.remove("drawer", "nav");
   window.freehandPanels?.drawTabs(null);
   restoreReading(reading);
