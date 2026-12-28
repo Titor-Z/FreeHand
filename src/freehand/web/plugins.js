@@ -693,6 +693,13 @@ function permissionDialog(request) {
           if (!reply?.ok) throw new Error(typeof reply.error === "string" ? reply.error : reply?.error?.code || "UsageQueryFailed");
           return reply.result;
         },
+        // 只读会话索引方法白名单（Zig sidecar 投影缓存：列表/搜索零日志读取）。
+        call: async (method, params = {}) => {
+          if (!["sessions.list", "sessions.search"].includes(method)) throw new Error("MethodNotAllowed");
+          const reply = await window.freehand.plugins.call(record.id, method, params);
+          if (!reply?.ok) throw new Error(typeof reply.error === "string" ? reply.error : reply?.error?.code || "SessionsQueryFailed");
+          return reply.result;
+        },
         toast: (message) => toast(message),
       };
       const view = await draw(key, host);
