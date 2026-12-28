@@ -16,7 +16,7 @@ from typing import Any, Iterable, Iterator
 
 from freehand import __version__, session
 from freehand.runtime import osutil
-from freehand.runtime.agent import image_mime
+from freehand.runtime.agent import image_mime, published_currency
 
 MAX_OUTPUT_LINES = 400
 
@@ -557,7 +557,7 @@ def export_html(d: Path) -> str:
         stats = [count(meta.get("model_calls"), "model call"), count(meta.get("tool_calls"), "tool call"),
                  f"{inp:,} tokens in{cached}", f"{int(meta.get('output_tokens') or 0):,} out"]
         if meta.get("cost_known", True):
-            cost = f"${float(meta.get('cost_usd') or 0):.2f}"
+            cost = f"{published_currency()}{float(meta.get('cost_usd') or 0):.2f}"
             stats.append(f"≈{cost} at API prices" if plan else cost)
         else:
             stats.append("cost unknown")
