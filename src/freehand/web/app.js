@@ -1726,7 +1726,7 @@ function bindReplyImages(node) {
 }
 
 function fillSay(node, text) {
-  renderMarkdown(node, text);
+  if (!window.FreeHandLazyMarkdown?.defer(node, text)) renderMarkdown(node, text);   // [freehand-plugins hook] 视口外 Markdown 延迟渲染
   node.dataset.raw = text;
   node.querySelector(":scope > .copy-all")?.remove();
   const button = el("button", "copy-all act");
@@ -7452,6 +7452,7 @@ document.addEventListener("keydown", (event) => {
 const finder = { ranges: [], at: -1, includeWork: false };
 // Search through inline Markdown, but never join separate paragraphs, lines or messages.
 function findTextRanges(query, scope) {
+  window.FreeHandLazyMarkdown?.materializeAll(scope);   // [freehand-plugins hook] 查找前渲染延迟的 Markdown
   // Probe work only after a conversation miss, and stop at its first hit, even in a long command output.
   const probe = scope === "work";
   const inline = new Set(["STRONG", "EM", "DEL", "CODE", "A", "SPAN"]);

@@ -105,3 +105,6 @@ dialog.settings .card.off .what b, dialog.settings .card.off .what span { color:
 /* 性能优化（本地新增）：长会话中屏幕外的消息跳过布局与绘制，降低首屏耗时与渲染内存。
    FreeHand 上游已有 32 轮/512KB 分页、工具输出折叠与图片懒加载，这里只补浏览器视口外跳过。 */
 #log > * { content-visibility: auto; contain-intrinsic-size: auto 160px; }
+
+/* 性能优化（本地新增）：视口外 Markdown 的纯文本占位样式，进入视口后由 plugin-lazy-markdown.js 替换为完整渲染。 */
+.say.fh-lazy-md { color: var(--muted); white-space: pre-wrap; }
