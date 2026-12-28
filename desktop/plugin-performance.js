@@ -1,6 +1,5 @@
 // 本地插件性能调优（Electron 主进程）：Chromium/V8 启动参数、窗口 webPreferences 与通知窗口空闲回收。
 // [freehand-plugins hook] 全部实现集中在本文件，官方文件只保留单行哨兵调用，见 FreeHand-Custom/docs/UPSTREAM.md。
-const os = require("node:os");
 
 /** 通知窗口空闲回收器：通知清空隐藏后延迟销毁窗口，释放渲染进程与音频服务内存。 */
 class NoticeReleaser {
@@ -44,9 +43,6 @@ class NoticeReleaser {
 
 /** 性能调优入口：集中管理启动开关与窗口偏好，避免散落官方文件。 */
 class PerformanceTuner {
-  /** 低内存机器阈值（8 GB 及以下启用低端设备模式）。 */
-  static #LOW_MEMORY_BYTES = 8.5 * 1024 ** 3;
-
   /** 安装启动参数（须在 app ready 前调用）。 */
   static install(app) {
     if (app.__freehandPerformanceInstalled) return;
@@ -56,7 +52,8 @@ class PerformanceTuner {
       "SpareRendererForSitePerProcess", "Translate", "BackForwardCache", "MediaRouter",
       "OptimizationHints", "AutofillServerCommunication", "InterestFeedContentSuggestions",
     ]);
-    if (PerformanceTuner.#isLowMemoryMachine()) app.commandLine.appendSwitch("enable-low-end-device-mode");
+    // 实测 low-end device mode 在本应用反而抬高 GPU footprint，改为仅手动开启（FREEHAND_LOW_END=1）。
+    if (process.env.FREEHAND_LOW_END === "1") app.commandLine.appendSwitch("enable-low-end-device-mode");
   }
 
   /** 主窗口 webPreferences 的额外偏好：关闭拼写检查与 WebSQL，减少渲染器常驻数据。 */
@@ -67,14 +64,6 @@ class PerformanceTuner {
   /** 通知窗口隐藏后安排空闲回收（delayMs 供测试覆盖，默认 60 秒）。 */
   static releaseNotice(win, delayMs = 60_000) {
     NoticeReleaser.schedule(win, delayMs);
-  }
-
-  /** 判断是否低内存机器；FREEHAND_LOW_END=1/0 可强制开关。 */
-  static #isLowMemoryMachine() {
-    const override = process.env.FREEHAND_LOW_END;
-    if (override === "1") return true;
-    if (override === "0") return false;
-    return os.totalmem() <= PerformanceTuner.#LOW_MEMORY_BYTES;
   }
 
   /** 合并追加开关词元，避免覆盖 Electron/官方已设置的同名开关值。 */

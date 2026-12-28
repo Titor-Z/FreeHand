@@ -412,7 +412,7 @@ ipcMain.on("taskbar-badge", (event, count, png) => {
 
 // A check of a build is an app of its own: with the app's folder it would find the open app's lock and quit at once,
 // reporting nothing, as if it had passed (and bring the open app's window forward).
-if (SMOKE) {
+if (SMOKE || process.env.FREEHAND_PERF_PROFILE === "1") {   // [freehand-plugins hook] 性能测量使用隔离 profile（不自动退出）
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "freehand-smoke-"));
   app.setPath("userData", profile);
   process.env.FREEHAND_HOME = path.join(profile, "home");
