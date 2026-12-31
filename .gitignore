@@ -22,7 +22,7 @@ node_modules/
 /desktop/plugin-host.js
 /desktop/plugin-performance.js
 /desktop/plugin-preload.js
-/desktop/plugin-sidecar.js
+/desktop/plugin-running.js
 /src/freehand/pricing_bridge.py
 /src/freehand/web/plugins.js
 /src/freehand/web/plugins.css

@@ -88,7 +88,7 @@ def process_tree(main_pid: int) -> list[dict]:
 
 def classify(command: str) -> str:
     """按命令行参数给进程分类：主进程、GPU、渲染器、网络/音频工具进程、sidecar。"""
-    if "freehand-plugin-sidecar" in command:
+    if "freehand-plugin-running" in command:
         return "sidecar"
     if "--type=gpu-process" in command:
         return "gpu"

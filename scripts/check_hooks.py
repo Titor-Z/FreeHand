@@ -65,7 +65,7 @@ REQUIRED = {
 
 # 必须存在的新增文件（相对 FreeHand 仓库）。
 NEW_FILES = [
-    "desktop/plugin-sidecar.js", "desktop/plugin-host.js", "desktop/plugin-preload.js", "desktop/plugin-performance.js",
+    "desktop/plugin-running.js", "desktop/plugin-host.js", "desktop/plugin-preload.js", "desktop/plugin-performance.js",
     "src/freehand/pricing_bridge.py",
     "src/freehand/web/plugins.js", "src/freehand/web/plugins.css", "src/freehand/web/plugins-i18n.js",
     "src/freehand/web/plugin-model-picker.js",

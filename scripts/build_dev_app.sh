@@ -85,8 +85,8 @@ mkdir -p "$DIST/Contents/Resources/src/freehand/web" "$DIST/Contents/Resources/f
 cp -R "$FH"/src/freehand/web/. "$DIST/Contents/Resources/src/freehand/web/"
 cp -R "$FH"/src/freehand/web/. "$DIST/Contents/Resources/freehand/_internal/freehand/web/"
 # sidecar 二进制
-cp "$RUNTIME/zig-out/bin/freehand-plugin-sidecar" "$DIST/Contents/Resources/freehand/freehand-plugin-sidecar"
-chmod +x "$DIST/Contents/Resources/freehand/freehand-plugin-sidecar"
+cp "$RUNTIME/zig-out/bin/freehand-plugin-running" "$DIST/Contents/Resources/freehand/freehand-plugin-running"
+chmod +x "$DIST/Contents/Resources/freehand/freehand-plugin-running"
 # 开发态 CLI 启动器：仓库 venv 的 editable freehand + 独立 FREEHAND_HOME
 printf '#!/bin/sh\nexport FREEHAND_HOME="%s"\nexec "%s/.venv/bin/freehand" "$@"\n' "$DEV_HOME" "$FH" > "$DIST/Contents/Resources/freehand/freehand"
 chmod +x "$DIST/Contents/Resources/freehand/freehand"

@@ -3,18 +3,18 @@ const { test, expect } = require("bun:test");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { PluginSidecar } = require("../../desktop/plugin-sidecar.js");
+const { PluginRunning } = require("../../desktop/plugin-running.js");
 
-const binary = process.env.FREEHAND_PLUGIN_SIDECAR || path.join(__dirname, "..", "..", "..", "FreeHand-Plugin-Running", "zig-out", "bin", "freehand-plugin-sidecar");
+const binary = process.env.FREEHAND_PLUGIN_RUNNING || path.join(__dirname, "..", "..", "..", "FreeHand-Plugin-Running", "zig-out", "bin", "freehand-plugin-running");
 
 // 创建一次性测试数据目录，测试结束后删除。
 function makeHome() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "freehand-plugin-sidecar-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "freehand-plugin-running-"));
 }
 
 test("拉起真实 sidecar 并以状态快照握手，停止后不再存活", async () => {
   const home = makeHome();
-  const sidecar = new PluginSidecar({ home, version: "0.2.0", binary });
+  const sidecar = new PluginRunning({ home, version: "0.2.0", binary });
   try {
     const status = await sidecar.start();
     expect(status.available).toBe(true);
@@ -39,7 +39,7 @@ test("拉起真实 sidecar 并以状态快照握手，停止后不再存活", as
 
 test("sidecar 可重复启停且旧进程退出不覆盖新状态", async () => {
   const home = makeHome();
-  const sidecar = new PluginSidecar({ home, version: "0.2.0", binary });
+  const sidecar = new PluginRunning({ home, version: "0.2.0", binary });
   try {
     expect((await sidecar.start()).available).toBe(true);
     const firstPid = sidecar.child.pid;
@@ -56,7 +56,7 @@ test("sidecar 可重复启停且旧进程退出不覆盖新状态", async () => 
 
 test("缺少 sidecar 二进制时优雅降级并给出错误", async () => {
   const home = makeHome();
-  const sidecar = new PluginSidecar({ home, version: "0.2.0", binary: "/nonexistent/freehand-plugin-sidecar" });
+  const sidecar = new PluginRunning({ home, version: "0.2.0", binary: "/nonexistent/freehand-plugin-running" });
   try {
     const status = await sidecar.start();
     expect(status.available).toBe(false);

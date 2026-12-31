@@ -17,7 +17,7 @@ echo "== 上游更新概览 =="
 git log --oneline "$BEFORE..origin/main" | head -20
 echo "== 上游对钩子文件的改动（需重点核对）=="
 git diff --stat "$BEFORE..origin/main" -- desktop/main.js desktop/preload.js src/freehand/server.py src/freehand/session.py \
-  src/freehand/ui.py src/freehand/export.py src/freehand/runtime/agent.py src/freehand/web/app.js src/freehand/web/i18n.js src/freehand/web/index.html desktop/plugin-host.js desktop/plugin-sidecar.js || true
+  src/freehand/ui.py src/freehand/export.py src/freehand/runtime/agent.py src/freehand/web/app.js src/freehand/web/i18n.js src/freehand/web/index.html desktop/plugin-host.js desktop/plugin-running.js || true
 git rebase origin/main
 sh "$HERE/scripts/sync_host_adapters.sh" "$RUNTIME"
 echo "== 钩子检查 =="

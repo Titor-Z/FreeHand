@@ -38,7 +38,7 @@ jobs:
           zig build
       - name: Plugin host tests
         env:
-          FREEHAND_PLUGIN_SIDECAR: ${{ github.workspace }}/freehand-runtime/zig-out/bin/freehand-plugin-sidecar
+          FREEHAND_PLUGIN_RUNNING: ${{ github.workspace }}/freehand-runtime/zig-out/bin/freehand-plugin-running
         run: bun test tests/plugin_host
 
   package:
@@ -113,10 +113,10 @@ jobs:
         run: |
           npm run bundle:cli
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar.exe" runtime/freehand/freehand-plugin-sidecar.exe
+            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-running.exe" runtime/freehand/freehand-plugin-running.exe
           else
-            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar" runtime/freehand/freehand-plugin-sidecar
-            chmod +x runtime/freehand/freehand-plugin-sidecar
+            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-running" runtime/freehand/freehand-plugin-running
+            chmod +x runtime/freehand/freehand-plugin-running
           fi
       - name: Build installers (macOS, arm runner cross-compiles x64)
         if: runner.os == 'macOS'

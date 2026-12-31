@@ -16,12 +16,12 @@
 ```text
 /Users/titor/harness/
   FreeHand/                    # 本仓库
-  FreeHand-Plugin-Running/     # 运行时源码与 zig-out/bin/freehand-plugin-sidecar
+  FreeHand-Plugin-Running/     # 运行时源码与 zig-out/bin/freehand-plugin-running
   FreeHand-Plugins/            # 插件目录
   FreeHand-Dev-Workspace/      # 文档入口
 ```
 
-开发态 sidecar 二进制解析顺序：`FREEHAND_PLUGIN_SIDECAR` → `../FreeHand-Plugin-Running/zig-out/bin/` → 打包态 `resources/freehand/`。
+开发态 sidecar 二进制解析顺序：`FREEHAND_PLUGIN_RUNNING` → `../FreeHand-Plugin-Running/zig-out/bin/` → 打包态 `resources/freehand/`。
 
 ## 分支策略
 
@@ -40,7 +40,7 @@ scripts/sync_upstream.sh
 
 官方文件只允许出现带 `[freehand-plugins hook]` 哨兵的单行调用；宿主适配层源码统一放在 `FreeHand-Plugin-Running/host/`：
 
-- `host/desktop/`：`plugin-host.js`、`plugin-sidecar.js`、`plugin-preload.js`、`plugin-performance.js`
+- `host/desktop/`：`plugin-host.js`、`plugin-running.js`、`plugin-preload.js`、`plugin-performance.js`
 - `host/python/`：`pricing_bridge.py`
 - `host/web/`：`plugins.js`、`plugins.css`、`plugins-i18n.js`、`plugin-model-picker.js`（渲染层性能增强已迁入 `FreeHand-Plugins/performance` 插件）
 
