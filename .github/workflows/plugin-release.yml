@@ -43,16 +43,35 @@ jobs:
 
   package:
     needs: checks
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15-intel
-            arch: x64
           - os: macos-15
+            platform: mac
             arch: arm64
+            sidecar_target: aarch64-macos
+            artifact: Freehand-macos-arm64
+          - os: macos-15
+            platform: mac
+            arch: x64
+            sidecar_target: x86_64-macos
+            artifact: Freehand-macos-x64
+          - os: ubuntu-24.04
+            platform: linux
+            arch: x64
+            sidecar_target: x86_64-linux
+            artifact: Freehand-linux-x64
+          - os: windows-2025
+            platform: win
+            arch: x64
+            sidecar_target: x86_64-windows
+            artifact: Freehand-windows-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -69,13 +88,21 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - uses: astral-sh/setup-uv@v5
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm xz-utils
+          echo "UV_MANAGED_PYTHON=1" >> "$GITHUB_ENV"
+          echo "UV_PYTHON=3.12" >> "$GITHUB_ENV"
+      - name: Select Python on Windows
+        if: runner.os == 'Windows'
+        run: echo "UV_PYTHON=3.12" >> "$GITHUB_ENV"
       - name: Sync host adapters from runtime repo
         run: sh scripts/sync_host_adapters.sh "$GITHUB_WORKSPACE/freehand-runtime"
       - name: Build runtime sidecar
         working-directory: freehand-runtime
-        run: |
-          target="${{ matrix.arch == 'arm64' && 'aarch64-macos' || 'x86_64-macos' }}"
-          zig build -Dtarget="$target" -Doptimize=ReleaseSafe
+        run: zig build -Dtarget=${{ matrix.sidecar_target }} -Doptimize=ReleaseSafe
       - name: Install Python dependencies
         run: uv sync --locked
       - name: Install desktop dependencies
@@ -85,22 +112,41 @@ jobs:
         working-directory: desktop
         run: |
           npm run bundle:cli
-          cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar" runtime/freehand/freehand-plugin-sidecar
-          chmod +x runtime/freehand/freehand-plugin-sidecar
-      - name: Build unsigned macOS app
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar.exe" runtime/freehand/freehand-plugin-sidecar.exe
+          else
+            cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar" runtime/freehand/freehand-plugin-sidecar
+            chmod +x runtime/freehand/freehand-plugin-sidecar
+          fi
+      - name: Build installers (macOS, arm runner cross-compiles x64)
+        if: runner.os == 'macOS'
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          npx electron-builder --publish never \
+          npx electron-builder --publish never --mac --${{ matrix.arch }} \
             --config.mac.identity=- --config.mac.notarize=false --config.mac.hardenedRuntime=false \
             --config.extraMetadata.freehandMacSigned=false
+      - name: Build installers (Linux)
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: npx electron-builder --publish never --linux --x64
+      - name: Build installers (Windows)
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        run: npx electron-builder --publish never --win --x64
       - uses: actions/upload-artifact@v4
         with:
-          name: Freehand-${{ matrix.arch }}
+          name: ${{ matrix.artifact }}
           path: |
             desktop/dist/*.dmg
             desktop/dist/*.zip
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+            desktop/dist/*.exe
+            desktop/dist/*.yml
+            desktop/dist/*.blockmap
           if-no-files-found: error
 
   publish:
