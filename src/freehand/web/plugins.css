@@ -101,6 +101,65 @@ dialog.settings .pane[data-plugin="price-manager"] > .btn { margin-bottom: 12px;
 dialog.settings .pane[data-plugin="price-manager"] > .pricer-form { margin-top: 0; }
 dialog.settings .card.off .what b, dialog.settings .card.off .what span { color: var(--muted); }
 
+/* 方案导向：沿用宿主「模型」页的留白与层级——首页方案卡片、其它配置目录（合并列表行）、子页带返回。 */
+dialog.settings .pricer-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
+dialog.settings .pricer-page-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+dialog.settings .pricer-page-title { margin: 0; font-size: var(--text-3xl); line-height: 1.2; font-weight: 600;
+  letter-spacing: -.022em; color: var(--ink); }
+dialog.settings .btn.pricer-head-action { flex: none; height: auto; min-width: 0; padding: 4px 8px; border: none; background: none;
+  color: var(--muted); font-size: var(--text-m); font-weight: 400; }
+dialog.settings .btn.pricer-head-action:hover { color: var(--ink); }
+dialog.settings .btn.pricer-head-action.danger { color: var(--red); }
+dialog.settings .btn.pricer-head-action.danger:hover { color: var(--red); }
+dialog.settings .pane[data-plugin="price-manager"] > .btn.pricer-back { align-self: flex-start; height: auto; min-width: 0;
+  padding: 4px 8px; margin: 0 0 10px -8px; border: none; background: none; color: var(--muted); font-size: var(--text-m); font-weight: 400; }
+dialog.settings .btn.pricer-back:hover { color: var(--ink); }
+dialog.settings .btn.pricer-link { height: auto; min-width: 0; padding: 2px 0; border: none; background: none;
+  color: var(--muted); font-size: var(--text-m); font-weight: 400; }
+dialog.settings .btn.pricer-link:hover { color: var(--ink); }
+dialog.settings .card.pricer-hero { flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 20px 24px; }
+dialog.settings .pricer-hero-label { font-size: var(--text-s); color: var(--muted); }
+dialog.settings .pricer-hero-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+dialog.settings .pricer-hero-name { font-size: var(--text-2xl); font-weight: 600; line-height: 1.3; color: var(--ink); }
+dialog.settings .pricer-hero-name.off { color: var(--muted); font-weight: 500; }
+dialog.settings .pricer-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px;
+  font-size: var(--text-m); line-height: 1.5; color: var(--muted); }
+dialog.settings .pricer-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+dialog.settings .pricer-hero-meta .pricer-link { margin-left: 4px; color: var(--ink); }
+dialog.settings .pricer-section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
+dialog.settings .pane[data-plugin="price-manager"] > .pricer-section-head + .card,
+dialog.settings .pane[data-plugin="price-manager"] > .pricer-section-head + .lede { margin-top: 0; }
+dialog.settings .pricer-section-title { font-size: var(--text-xl); font-weight: 600; color: var(--ink); line-height: 1.4; }
+dialog.settings .pricer-tabs { width: fit-content; max-width: 100%; margin: 2px 0 0; flex-wrap: wrap; }
+dialog.settings .pricer-tab-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 16px 0 14px; }
+dialog.settings .pricer-tab-intro > .lede { flex: 1; min-width: 0; margin: 4px 2px 0; font-size: var(--text-m); line-height: 1.55; color: var(--muted); }
+dialog.settings .pricer-tab-intro > .btn { flex: none; }
+dialog.settings .pricer-subhead { margin: 36px 2px 12px; font-size: var(--text-xl); font-weight: 600; color: var(--ink); line-height: 1.4; }
+dialog.settings .pane[data-plugin="price-manager"] > .lede, dialog.settings .pane[data-plugin="price-manager"] > .pricer-page-head + .lede { margin: 10px 2px 20px; font-size: var(--text-l); line-height: 1.55; }
+dialog.settings .pane[data-plugin="price-manager"] > .pricer-section-head + .lede { margin: 2px 2px 14px; }
+dialog.settings .pane[data-plugin="price-manager"] > .pricer-section-head + .card,
+dialog.settings .pane[data-plugin="price-manager"] > .pricer-section-head + .pricer-plans { margin-top: 14px; }
+dialog.settings .pricer-plans { display: flex; flex-direction: column; gap: 16px; margin: 0 0 4px; }
+dialog.settings .card.pricer-open { cursor: pointer; }
+dialog.settings .card.pricer-open:hover { background: color-mix(in srgb, var(--set-card) 92%, var(--ink)); }
+dialog.settings .card.pricer-plan { flex-direction: column; align-items: stretch; gap: 14px; min-height: 0; padding: 20px 24px 22px; }
+dialog.settings .pricer-plan-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+dialog.settings .pricer-plan-name { font-weight: 500; font-size: var(--text-xl); line-height: 1.4; color: var(--ink); }
+dialog.settings .pricer-plan-alias { flex: none; padding: 0 8px; border: 1px solid var(--set-line); border-radius: 999px;
+  font-size: var(--text-s); line-height: 1.7; color: var(--muted); }
+dialog.settings .pricer-plan-meta { display: flex; flex-direction: column; gap: 6px; }
+dialog.settings .pricer-plan-row { display: flex; align-items: baseline; gap: 14px; min-width: 0; font-size: var(--text-m); line-height: 1.6; }
+dialog.settings .pricer-plan-key { flex: none; width: 4.5em; color: var(--faint); }
+dialog.settings .pricer-plan-val { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0;
+  color: var(--muted); overflow-wrap: anywhere; }
+dialog.settings .pricer-now-price { color: var(--ink); font-variant-numeric: tabular-nums; }
+dialog.settings .pricer-now-detail, dialog.settings .pricer-now-none { color: var(--faint); }
+dialog.settings .pricer-chevron { flex: none; margin-left: 12px; color: var(--faint); font-size: var(--text-xl); line-height: 1; }
+dialog.settings .pricer-plan-go { margin-left: auto; margin-right: -6px; }
+dialog.settings .card.empty.pricer-empty { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px;
+  min-height: 0; padding: 20px 22px; }
+dialog.settings .card.empty.pricer-empty .pricer-link { color: var(--ink); }
+
 
 /* 性能优化（本地新增）：长会话中屏幕外的消息跳过布局与绘制，降低首屏耗时与渲染内存。
    FreeHand 上游已有 32 轮/512KB 分页、工具输出折叠与图片懒加载，这里只补浏览器视口外跳过。 */
