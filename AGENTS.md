@@ -10,6 +10,9 @@
 
 | todoID | todoName | TodoContent | TaolunID |
 |---|---|---|---|
+| TDe4b0c2f1-8a7d-4c63-b5e9-2f1a9d6c3b70 | 官方性能优化插件 performance | 新建官方插件 `performance`（中文名「性能优化」）：设置页逐项列出性能优化与开关（视口外 Markdown 延迟渲染、大代码块延迟高亮、空闲内存释放、关闭界面释放 DOM、Electron 启动调优、通知窗口空闲销毁、历史分页窗口限制）；开关存共享状态；停用/卸载回到官方默认；重启生效项在界面标注。 | TL20270101T054500 |
+| TD9a7e5d13-4c2b-4f86-a1d0-6b3e8f2c5a94 | 宿主适配层内置迁移 | 将 Electron 启动调优、通知窗口销毁、历史分页限制、网关回传费用、模型选框适配从 FreeHand 业务文件抽入运行时宿主适配层，FreeHand 只保留单行哨兵；同时删除旧 `plugin-*` 性能实现文件（迁入插件后）。 | TL20270101T054500 |
+| TDc2f8a6b4-7d1e-4a39-9e5c-0a6d3b1f8e72 | 能力目录 v2：渲染 Hook 与性能开关 | 新增能力 `ui.render_hook`（消息渲染、代码高亮、抽屉/对话框关闭、空闲等通用钩子）与 `host.performance`（允许插件读写运行时性能开关并告知生效时机）；同步更新 `docs/CONTRACTS.md` 与能力目录 `fh-cap:1`。 | TL20270101T054500 |
 | TD3195eb5a-e05e-4776-b624-805b52fd5cde | GitHub Actions 编译与发布流水线 | 运行时仓库：Zig 单测与发布 sidecar 二进制；插件仓库：逐目录校验 manifest 并打包/发布；FreeHand 仓库：绑定 sidecar 版本后编译 macOS 应用并发布 Release，`CHANGELOG` 作为发布说明来源。 | TL20270101T053500 |
 | TDe8ccaff0-7128-4ecf-9a7f-789c1630d16b | 能力目录 v2 通用界面插槽 | 将硬编码挂点（设置页、用量页、模型选框）抽象为具名插槽（`settings.section`、`workbench.panel`、`modelPicker.decorate`、`statusBar.item`、`message.action`、`drawer.section` 等），插件声明并渲染，宿主只负责调用与撤销。 | TL20270101T053500 |
 | TD5a2830ef-4097-4e36-acaa-a029a4aad679 | 迁出 FreeHand 非运行时改动 | 将性能优化四项、网关回传费用与模型选框适配从 FreeHand 官方源码迁入插件能力或提交上游，使 fork 仅保留插件宿主壳与单行哨兵。 | TL20270101T053500 |
@@ -116,6 +119,9 @@
 
 - 插件清单兼容有三个独立维度：`engines.freehand`（宿主版本）、`engines.running`（运行时版本）、`engines.catalog`（能力目录版本），分别校验；运行时版本常量集中在 `src/core/version.zig`。TaolunID：TL20270101T053500
 - 插件集合不设索引与集合元数据：一级目录即插件，版本与最低运行时要求由目录内 `manifest.json` 自描述。TaolunID：TL20270101T053500
+
+- 可卸载插件的宿主能力必须定义「无插件默认行为」：性能优化插件停用或卸载后全部优化关闭、回到官方原样。TaolunID：TL20270101T054500
+- 性能插件的执行边界：插件只写配置与提供界面，实际挂载与卸载由运行时宿主适配层按配置执行；启动期参数类优化需标注「重启后生效」。TaolunID：TL20270101T054500
 
 ## 4. 开发规范
 
