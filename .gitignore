@@ -28,7 +28,3 @@ node_modules/
 /src/freehand/web/plugins.css
 /src/freehand/web/plugins-i18n.js
 /src/freehand/web/plugin-model-picker.js
-/src/freehand/web/plugin-code-highlight.js
-/src/freehand/web/plugin-lazy-markdown.js
-/src/freehand/web/plugin-lifecycle.js
-/src/freehand/web/plugin-memory-release.js

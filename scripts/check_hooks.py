@@ -24,8 +24,8 @@ REQUIRED = {
         r'FREEHAND_PERF_PROFILE',
     ],
     "desktop/notice.js": [r'require\("\./plugin-performance"\)\.releaseNotice\(win\)'],
-    "src/freehand/web/index.html": [r"/plugins\.css", r"/plugins\.js", r"/plugins-i18n\.js", r"/plugin-code-highlight\.js", r"/plugin-lazy-markdown\.js", r"/plugin-memory-release\.js", r"/plugin-model-picker\.js"],
-    "src/freehand/web/md.js": [r"window\.FreeHandCodeHighlight\?\.render\(code, lang\)"],
+    "src/freehand/web/index.html": [r"/plugins\.css", r"/plugins\.js", r"/plugins-i18n\.js", r"/plugin-model-picker\.js"],
+    "src/freehand/web/md.js": [r"window\.FreeHandRenderHooks\?\.code\(code, lang\)"],
     "src/freehand/web/app.js": [
         r"FreeHandPlugins\?\.extendSettings\(",
         r"FreeHandPlugins\?\.install\(",
@@ -35,9 +35,9 @@ REQUIRED = {
         r"pluginsUi\?\.head\(tab\)",
         r"pluginsUi\?\.handleTab\(tab, pane\)",
         r"pluginsUi\?\.refreshTabs\(\)",
-        r"window\.FreeHandLazyMarkdown\?\.defer\(node, text\)",
-        r"window\.FreeHandLazyMarkdown\?\.materializeAll\(scope\)",
-        r"window\.FreeHandLifecycle\?\.onDrawerClosed\?\.\(\)",
+        r"window\.FreeHandRenderHooks\?\.message\(node, text\)",
+        r"window\.FreeHandRenderHooks\?\.beforeFind\(scope\)",
+        r"window\.FreeHandRenderHooks\?\.drawerClosed\(\)",
         r"window\.FreeHandModelPicker\?\.attach\(",
         r"window\.FreeHandModelPicker\?\.takeoverPicker\?\.",
         r"window\.FreeHandModelPicker\?\.extendPicker\(",
@@ -68,9 +68,6 @@ NEW_FILES = [
     "desktop/plugin-sidecar.js", "desktop/plugin-host.js", "desktop/plugin-preload.js", "desktop/plugin-performance.js",
     "src/freehand/pricing_bridge.py",
     "src/freehand/web/plugins.js", "src/freehand/web/plugins.css", "src/freehand/web/plugins-i18n.js",
-    "src/freehand/web/plugin-code-highlight.js", "src/freehand/web/plugin-lazy-markdown.js",
-    "src/freehand/web/plugin-lifecycle.js",
-    "src/freehand/web/plugin-memory-release.js",
     "src/freehand/web/plugin-model-picker.js",
 ]
 

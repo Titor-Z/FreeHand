@@ -337,7 +337,7 @@ function codeBlock(code, lang, previewFences = false) {
     + `<span class="code-tools">${modes}<button type="button" data-wrap title="${wrap}" aria-label="${wrap}"`
     + ` aria-pressed="${preview}"${preview ? " hidden" : ""}>${glyph("wrap")}</button>`
     + `<button type="button" data-copy title="${copy}" aria-label="${copy}">${glyph("copy")}</button></span></div>`
-    + `<pre${preview ? " hidden" : ""}><code>${(window.FreeHandCodeHighlight?.render(code, lang) ?? highlight(code, lang)) /* [freehand-plugins hook] */}</code></pre>${rendered}</div>`;
+    + `<pre${preview ? " hidden" : ""}><code>${(window.FreeHandRenderHooks?.code(code, lang) ?? highlight(code, lang)) /* [freehand-plugins hook] */}</code></pre>${rendered}</div>`;
 }
 
 // ---- math -----------------------------------------------------------------------------------------------------------

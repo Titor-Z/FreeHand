@@ -20,7 +20,7 @@ test("拉起真实 sidecar 并以状态快照握手，停止后不再存活", as
     expect(status.available).toBe(true);
     expect(status.state).toBe("running");
     expect(status.catalogVersion).toBe("fh-cap:1");
-    expect(status.capabilities).toBe(16);
+    expect(status.capabilities).toBe(18);
     expect(sidecar.status()).toMatchObject({ available: true, catalogVersion: "fh-cap:1" });
 
     const plugins = await sidecar.call("plugin.list", {});

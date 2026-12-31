@@ -42,7 +42,7 @@ scripts/sync_upstream.sh
 
 - `host/desktop/`：`plugin-host.js`、`plugin-sidecar.js`、`plugin-preload.js`、`plugin-performance.js`
 - `host/python/`：`pricing_bridge.py`
-- `host/web/`：`plugins.js`、`plugins.css`、`plugins-i18n.js` 与渲染层 `plugin-*.js`
+- `host/web/`：`plugins.js`、`plugins.css`、`plugins-i18n.js`、`plugin-model-picker.js`（渲染层性能增强已迁入 `FreeHand-Plugins/performance` 插件）
 
 本仓库不跟踪这些文件（已加入 `.gitignore`）。克隆后、构建或验证前运行：
 
