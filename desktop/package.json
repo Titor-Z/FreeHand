@@ -35,7 +35,10 @@
       "notice-preload.js",
       "notice-sound.js",
       "build/icon-mac.png",
-      "updates.js"
+      "updates.js",
+      "plugin-host.js",
+      "plugin-preload.js",
+      "plugin-performance.js"
     ],
     "mac": {
       "category": "public.app-category.developer-tools",

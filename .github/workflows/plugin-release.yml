@@ -1,0 +1,131 @@
+name: FreeHand Plugin Release
+
+on:
+  push:
+    tags: ["freehand-v*"]
+  workflow_dispatch:
+    inputs:
+      runtime_ref:
+        description: FreeHand-Plugin-Running 的 Git ref（分支、标签或提交）
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Titor-Z/FreeHand-Plugin-Running
+          ref: ${{ inputs.runtime_ref || 'main' }}
+          path: freehand-runtime
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: sh scripts/sync_host_adapters.sh "$GITHUB_WORKSPACE/freehand-runtime"
+      - run: python3 scripts/check_hooks.py
+      - name: Build runtime sidecar
+        working-directory: freehand-runtime
+        run: |
+          zig build test
+          zig build
+      - name: Plugin host tests
+        env:
+          FREEHAND_PLUGIN_SIDECAR: ${{ github.workspace }}/freehand-runtime/zig-out/bin/freehand-plugin-sidecar
+        run: bun test tests/plugin_host
+
+  package:
+    needs: checks
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            arch: x64
+          - os: macos-15
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Titor-Z/FreeHand-Plugin-Running
+          ref: ${{ inputs.runtime_ref || 'main' }}
+          path: freehand-runtime
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+      - name: Sync host adapters from runtime repo
+        run: sh scripts/sync_host_adapters.sh "$GITHUB_WORKSPACE/freehand-runtime"
+      - name: Build runtime sidecar
+        working-directory: freehand-runtime
+        run: |
+          target="${{ matrix.arch == 'arm64' && 'aarch64-macos' || 'x86_64-macos' }}"
+          zig build -Dtarget="$target" -Doptimize=ReleaseSafe
+      - name: Install Python dependencies
+        run: uv sync --locked
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Bundle CLI and plugin sidecar
+        working-directory: desktop
+        run: |
+          npm run bundle:cli
+          cp "$GITHUB_WORKSPACE/freehand-runtime/zig-out/bin/freehand-plugin-sidecar" runtime/freehand/freehand-plugin-sidecar
+          chmod +x runtime/freehand/freehand-plugin-sidecar
+      - name: Build unsigned macOS app
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npx electron-builder --publish never \
+            --config.mac.identity=- --config.mac.notarize=false --config.mac.hardenedRuntime=false \
+            --config.extraMetadata.freehandMacSigned=false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freehand-${{ matrix.arch }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/freehand-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check tag matches FreeHand version
+        run: |
+          tag_version="${GITHUB_REF_NAME#freehand-v}"
+          file_version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/freehand/__init__.py)
+          test "$tag_version" = "$file_version" || { echo "tag $GITHUB_REF_NAME != $file_version"; exit 1; }
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file CHANGELOG
+          fi

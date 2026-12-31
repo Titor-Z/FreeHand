@@ -10,7 +10,6 @@
 
 | todoID | todoName | TodoContent | TaolunID |
 |---|---|---|---|
-| TD3195eb5a-e05e-4776-b624-805b52fd5cde | GitHub Actions 编译与发布流水线 | 运行时仓库：Zig 单测与发布 sidecar 二进制；插件仓库：逐目录校验 manifest 并打包/发布；FreeHand 仓库：绑定 sidecar 版本后编译 macOS 应用并发布 Release，`CHANGELOG` 作为发布说明来源。 | TL20270101T053500 |
 | TDe8ccaff0-7128-4ecf-9a7f-789c1630d16b | 能力目录 v2 通用界面插槽 | 将硬编码挂点（设置页、用量页、模型选框）抽象为具名插槽（`settings.section`、`workbench.panel`、`modelPicker.decorate`、`statusBar.item`、`message.action`、`drawer.section` 等），插件声明并渲染，宿主只负责调用与撤销。 | TL20270101T053500 |
 | TD5a2830ef-4097-4e36-acaa-a029a4aad679 | 迁出 FreeHand 非运行时改动 | 将性能优化四项、网关回传费用与模型选框适配从 FreeHand 官方源码迁入插件能力或提交上游，使 fork 仅保留插件宿主壳与单行哨兵。 | TL20270101T053500 |
 | TDa51d83cb-4dd3-4c87-bbe8-024272a3bebc | 无索引插件安装来源机制 | 取消市场索引后，设计从 GitHub 仓库目录 / Release 资产 / 本地目录安装插件的方式，按 `engines.running` 与能力目录校验兼容性。 | TL20270101T053500 |
@@ -25,6 +24,7 @@
 
 | todoID | todoName | TodoContent | TaolunID |
 |---|---|---|---|
+| TD3195eb5a-e05e-4776-b624-805b52fd5cde | GitHub Actions 编译与发布流水线 | 运行时仓库 `.github/workflows/ci.yml`（Zig 单测、构建、sidecar 冒烟）与 `release.yml`（`v*` 标签校验版本，交叉编译 macOS x64/arm64 sidecar 并发布资产）；插件仓库 `ci.yml`（`scripts/verify.js` 校验每个一级目录独立清单 + `bun test`）与 `release.yml`（`*@*` 标签或手动触发，按目录打包 zip 并发布 Release）；FreeHand 仓库 `plugin-release.yml`（`freehand-v*` 标签：拉取运行时仓库、同步宿主适配层、构建 sidecar、打包 macOS x64/arm64 应用并发布）。`desktop/package.json` 的 `files` 补齐插件宿主文件。验证：YAML 解析通过、`bun scripts/verify.js` 通过。 | TL20270101T054500 |
 | TDe4b0c2f1-8a7d-4c63-b5e9-2f1a9d6c3b70 | 官方性能优化插件 performance | 新建官方插件 `FreeHand-Plugins/performance/`：设置页逐项开关 8 项（视口外 Markdown 延迟渲染、大代码块延迟高亮、空闲内存释放、关闭界面释放 DOM、历史分页窗口限制、通知窗口空闲销毁、启动调优、低端设备模式），重启生效项在界面标注；`ui/index.js` 导出 `mount(pane, host)` 与 `renderHook(host)`，开关存共享状态 `performance.settings`；原 FreeHand 四个渲染层实现文件删除，官方钩子改为通用渲染钩子。验证：插件测试通过，钩子检查通过（14 官方文件 / 9 新增文件 / 68 哨兵），FreeHand 插件宿主测试 6 项通过。 | TL20270101T054500 |
 | TDc2f8a6b4-7d1e-4a39-9e5c-0a6d3b1f8e72 | 能力目录 v2：渲染 Hook 与性能开关 | 能力目录新增 `ui.render_hook` 与 `host.performance`（共 18 项）；`plugins.js` 新增渲染 Hook 宿主（按能力加载 `renderHook(host)`，状态变更自动重建）；`pricing_bridge.performance_settings()` 与 `plugin-performance.js` 读取插件开关并校验插件启用状态；`history_page_limits` 受 `historyPageLimits` 开关控制，Electron 启动调优/窗口偏好/通知回收受 `startupTuning`/`lowEndMode`/`noticeRecycle` 控制；未安装或停用插件时全部回到官方默认。验证：运行时 `bun test` 2 项、Zig 单测通过；Python 开关校验通过；FreeHand 插件宿主测试通过。 | TL20270101T054500 |
 | TD9a7e5d13-4c2b-4f86-a1d0-6b3e8f2c5a94 | 宿主适配层内置迁移 | Electron / Python / Web 宿主适配文件从 FreeHand 迁入 `FreeHand-Plugin-Running/host/`（desktop、python、web 三组，含 `host/README.md` 映射表）；FreeHand 仓库不再跟踪适配文件（加入 `.gitignore`），新增 `scripts/sync_host_adapters.sh` 并在 `verify.py`、`sync_upstream.sh` 前自动同步。验证：同步后钩子检查 14 官方文件/13 新增文件/70 哨兵、`bun test tests/plugin_host` 10 项通过、`py_compile` 通过。 | TL20270101T054500 |
