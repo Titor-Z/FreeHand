@@ -46,9 +46,15 @@ from typing import Any, Callable, Iterator, NamedTuple
 # [freehand-plugins hook] 计价器桥接（本地增量，见 pricing_bridge.py）
 try:
     from freehand.pricing_bridge import external_pricing, published_currency
+    from freehand.pricing_bridge import reported_cost_info, remember_reported_cost, reported_cost_fields
+    from freehand.pricing_bridge import explicit_local_pricing
 except ImportError:                    # 作为独立脚本运行时没有包路径
     def external_pricing(cfg): return None
-    def published_currency(): return "$"
+    def published_currency(meta=None): return "$"
+    def reported_cost_info(u): return None
+    def remember_reported_cost(meta, info): return None
+    def reported_cost_fields(info): return {}
+    def explicit_local_pricing(cfg): return None
 
 try:                                   # imported as freehand.runtime.agent
     from . import auth as _auth
@@ -1488,6 +1494,13 @@ class Agent:
         rate = self._rates(inp)
         m = self.meta
         reported_cost = u.get("cost_usd")
+        # [freehand-plugins hook] 计价器显式配置优先；未配置的模型透传网关回传的带币种费用
+        gateway_cost = reported_cost_info(u)
+        if gateway_cost is not None and explicit_local_pricing(self.cfg):
+            gateway_cost = None
+        elif gateway_cost is not None:
+            rate = None
+            reported_cost = gateway_cost["cost"]
         if rate:
             plain = max(inp - cached - written, 0)          # input tokens neither read from nor written to the cache
             cost = (plain * float(rate.get("input", 0)) + cached * float(rate.get("cached_input", 0))
@@ -1506,6 +1519,7 @@ class Agent:
         m["output_tokens"] += out
         m["reasoning_tokens"] += reasoning
         m["cost_usd"] = round(m["cost_usd"] + cost, 6)
+        remember_reported_cost(m, gateway_cost)   # [freehand-plugins hook] 保存网关币种与积分
         if keepalive:
             # Even a partial rewrite can cost more than many reads. Don't pay for another one.
             hit = cached >= self._last_cache_tokens and not written and not out
@@ -1514,7 +1528,8 @@ class Agent:
             m["cache_keepalives"] = m.get("cache_keepalives", 0) + 1
             m["cache_keepalive_cost_usd"] = round(m.get("cache_keepalive_cost_usd", 0.0) + cost, 6)
             self.journal("cache_keepalive", ok=True, hit=hit, input_tokens=inp, cached_tokens=cached,
-                         cache_write_tokens=written, output_tokens=out, cost_usd=round(cost, 6) if has_cost else None)
+                         cache_write_tokens=written, output_tokens=out, cost_usd=round(cost, 6) if has_cost else None,
+                         **reported_cost_fields(gateway_cost))  # [freehand-plugins hook] 网关币种与积分
             return
         m["model_calls"] += 1
         context = resp.get("_provider_context_tokens") if self.cfg.get("provider") == _providers.COPILOT else None
@@ -1526,7 +1541,8 @@ class Agent:
                      status=resp.get("status"), input_tokens=inp, cached_tokens=cached,
                      cache_write_tokens=written,
                      output_tokens=out, reasoning_tokens=reasoning, cost_usd=round(cost, 6) if has_cost else None,
-                     latency_s=round(float(resp.get("_latency_s") or 0), 1), incomplete=resp.get("incomplete_details"))
+                     latency_s=round(float(resp.get("_latency_s") or 0), 1), incomplete=resp.get("incomplete_details"),
+                     **reported_cost_fields(gateway_cost))  # [freehand-plugins hook] 网关币种与积分
 
     def _budget_stop(self) -> str | None:
         limit = self.cfg.get("max_cost_usd")
@@ -1830,7 +1846,7 @@ class Agent:
     # ---- loop ----------------------------------------------------------------------------------------------------------- #
     def status_line(self) -> str:
         m = self.meta
-        cost = f" | {published_currency()}{m['cost_usd']:.2f}" if m.get("cost_known", True) else ""   # [freehand-plugins hook]
+        cost = f" | {published_currency(m)}{m['cost_usd']:.2f}" if m.get("cost_known", True) else ""   # [freehand-plugins hook]
         window = f" / {int(self.cfg['context_window']):,}" if self.cfg.get("context_window") else ""
         used = m["last_context_tokens"]
         if self.cfg.get("provider") == _providers.COPILOT and self.context_est is not None:
@@ -1846,7 +1862,7 @@ class Agent:
         self.journal("finish", status=status, summary=summary[:2000])
         self.save_transcript()
         self.save_meta()
-        cost = f"{published_currency()}{self.meta['cost_usd']:.2f}" if self.meta.get("cost_known", True) else "cost unknown"   # [freehand-plugins hook]
+        cost = f"{published_currency(self.meta)}{self.meta['cost_usd']:.2f}" if self.meta.get("cost_known", True) else "cost unknown"   # [freehand-plugins hook]
         self.log(f"finished: {status} after {self.meta['turn']} turns, {cost}")
 
     def start(self) -> bool:

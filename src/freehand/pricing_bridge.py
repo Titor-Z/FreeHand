@@ -2,7 +2,10 @@
 
 集中放置插件体系对官方运行时的全部新增逻辑，官方文件只保留 [freehand-plugins hook] 一行调用：
 - external_pricing(): 读取计价器发布的 ~/.FreeHand/pricing.json（按连接 id + 模型名命中，mtime 缓存）；
-- published_currency(): 读取同一文件根上的 currency.symbol，作为全局费用显示符号（默认 $）；
+- published_currency(meta): 会话网关币种优先，否则读取计价器发布文件 currency.symbol（默认 $）；
+- attach_reported_cost()/reported_cost_info()/remember_reported_cost()/reported_cost_fields(): 网关在 usage
+  里回传的 credits / cost / cost_currency / cost_parts / credits_parts（freehand-pricing-usage/1）；
+- explicit_local_pricing(): 计价器显式配置的价格优先，未配置的模型才透传网关回传费用；
 - serve_plugin_asset() / ticket_scope_allowed() / ticket_allows_plugin(): 插件界面静态资源与一次性票据；
 - history_page_limits(): 会话历史分页窗口上限（默认 10 轮 / 160 行 / 200KB），只渲染最近视窗附近的消息。
 
@@ -27,6 +30,9 @@ PLUGIN_ASSET_SCOPE = re.compile(r"/api/plugins/[a-z0-9][a-z0-9-]*/ui/[A-Za-z0-9_
 _PRICING_TABLE_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "entries": {}}
 # 发布货币缓存：路径、修改时间（纳秒）与显示符号。
 _CURRENCY_CACHE: dict[str, Any] = {"path": None, "mtime_ns": None, "symbol": "$"}
+
+# 网关回传费用携带的币种代码到显示符号的映射（与计价器 currency_table 保持一致）。
+CURRENCY_SYMBOLS: dict[str, str] = {"USD": "$", "CNY": "¥", "EUR": "€", "GBP": "£", "JPY": "¥", "HKD": "HK$"}
 
 
 def publish_path() -> str:
@@ -72,8 +78,13 @@ def external_pricing(cfg: dict[str, Any]) -> dict[str, Any] | None:
     return cache["entries"].get((connection, model))
 
 
-def published_currency() -> str:
-    """Cost display symbol published by the pricing plugin in ~/.FreeHand/pricing.json; defaults to $."""
+def published_currency(meta: dict[str, Any] | None = None) -> str:
+    """Cost display symbol: the session's gateway-reported currency wins; else the pricing plugin's published symbol
+    from ~/.FreeHand/pricing.json; defaults to $."""
+    if isinstance(meta, dict):
+        reported = meta.get("cost_symbol")
+        if isinstance(reported, str) and reported:
+            return reported
     path = publish_path()
     try:
         mtime_ns = os.stat(path).st_mtime_ns
@@ -91,6 +102,96 @@ def published_currency() -> str:
             pass
         cache.update(path=path, mtime_ns=mtime_ns, symbol=symbol)
     return cache["symbol"]
+
+
+def attach_reported_cost(raw: dict[str, Any], out: dict[str, Any]) -> None:
+    """把上游（Ai-Gateway）在 usage 里回传的 cost_currency / credits 带入 FreeHand 规范化的 usage。
+
+    仅当 usage.cost_currency 是非空字符串且 usage.cost 为数值时生效；其他上游不带这两个字段，行为不变。
+    由 providers.py 的 Chat.usage() 钩子调用。
+    """
+    code = raw.get("cost_currency")
+    if not isinstance(code, str) or not code:
+        return
+    if not isinstance(raw.get("cost"), (int, float)):
+        return
+    out["cost_currency"] = code
+    credits = raw.get("credits")
+    if isinstance(credits, (int, float)):
+        out["cost_credits"] = float(credits)
+    parts = reported_parts(raw.get("cost_parts"))
+    if parts is not None:
+        out["cost_parts"] = parts
+    credits_parts = reported_parts(raw.get("credits_parts"))
+    if credits_parts is not None:
+        out["cost_credits_parts"] = credits_parts
+
+
+# 网关费用分项的四个键（与 FreeHand 用量构成的四项一一对应）。
+COST_PART_KEYS = ("input_miss", "input_hit", "cache_write", "output")
+
+
+def reported_parts(raw: Any) -> dict[str, float] | None:
+    """把网关回传的分项对象规范为四键浮点字典；缺任一键或非数值返回 None。"""
+    if not isinstance(raw, dict):
+        return None
+    parts: dict[str, float] = {}
+    for key in COST_PART_KEYS:
+        value = raw.get(key)
+        if not isinstance(value, (int, float)):
+            return None
+        parts[key] = float(value)
+    return parts
+
+
+def reported_cost_info(u: dict[str, Any]) -> dict[str, Any] | None:
+    """解析规范化 usage 里上游回传的带币种费用：{cost, code, symbol, credits, parts}；无则返回 None。
+
+    带 cost_currency 即表示该费用由上游明确报账（freehand-pricing-usage/1）。
+    parts 为网关给的费用分项（四项之和等于 cost），没有时按本地费率/归入「其他」估算。
+    """
+    code = u.get("cost_currency")
+    cost = u.get("cost_usd")
+    if not isinstance(code, str) or not code or not isinstance(cost, (int, float)):
+        return None
+    credits = u.get("cost_credits")
+    return {"cost": float(cost), "code": code, "symbol": CURRENCY_SYMBOLS.get(code, code),
+            "credits": float(credits) if isinstance(credits, (int, float)) else None,
+            "parts": reported_parts(u.get("cost_parts"))}
+
+
+def remember_reported_cost(meta: dict[str, Any], info: dict[str, Any] | None) -> None:
+    """把上游回传的币种、积分与费用分项累加进会话 meta（持久化后供各展示处与用量回退读取）。"""
+    if info is None:
+        return
+    meta["cost_currency"] = info["code"]
+    meta["cost_symbol"] = info["symbol"]
+    if info["credits"] is not None:
+        meta["cost_credits"] = round(float(meta.get("cost_credits") or 0.0) + info["credits"], 6)
+    if info["parts"] is not None:
+        total = meta.get("cost_parts") if isinstance(meta.get("cost_parts"), dict) else {}
+        meta["cost_parts"] = {key: round(float(total.get(key) or 0.0) + info["parts"][key], 9)
+                              for key in COST_PART_KEYS}
+
+
+def reported_cost_fields(info: dict[str, Any] | None) -> dict[str, Any]:
+    """写入 journal 事件的附加字段（币种代码、本次积分与费用分项），供用量索引识币种与直接分项。"""
+    if info is None:
+        return {}
+    fields: dict[str, Any] = {"cost_currency": info["code"]}
+    if info["credits"] is not None:
+        fields["cost_credits"] = info["credits"]
+    if info["parts"] is not None:
+        fields["cost_parts"] = info["parts"]
+    return fields
+
+
+def explicit_local_pricing(cfg: dict[str, Any]) -> dict[str, Any] | None:
+    """会话显式配置的本地费率：会话 pricing_per_token 或计价器发布条目；未配置时返回 None。
+
+    计价器显式配置的模型走本地换算；未配置的模型透传上游回报费用（如网关的 cost）。
+    """
+    return cfg.get("pricing_per_token") or external_pricing(cfg)
 
 
 def ticket_allows_plugin(path: str, scope: str) -> bool:

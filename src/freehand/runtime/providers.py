@@ -47,6 +47,12 @@ except ImportError:                    # run as a script (container mode)
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
+# [freehand-plugins hook] 网关回传的 credits / cost_currency 由 pricing_bridge 带入规范化 usage
+try:
+    from freehand.pricing_bridge import attach_reported_cost
+except ImportError:                    # 作为独立脚本运行时没有包路径
+    def attach_reported_cost(raw, out): return None
+
 COPILOT = "copilot"
 RESPONSES, ANTHROPIC, CHAT = "openai-responses", "anthropic", "openai-chat"
 
@@ -1113,6 +1119,7 @@ class Chat:
         }
         if isinstance(u.get("cost"), (int, float)):
             out["cost_usd"] = float(u["cost"])
+        attach_reported_cost(u, out)   # [freehand-plugins hook] 网关回传 cost_currency / credits
         return out
 
     def read_stream(self, lines: Any, agent: Any) -> dict[str, Any]:
