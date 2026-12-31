@@ -14,7 +14,7 @@ function resolveBinary(env, resourcesPath) {
   const name = process.platform === "win32" ? "freehand-plugin-sidecar.exe" : "freehand-plugin-sidecar";
   const candidates = [
     env.FREEHAND_PLUGIN_SIDECAR,
-    path.join(__dirname, "..", "..", "FreeHand-Custom", "zig-out", "bin", name),
+    path.join(__dirname, "..", "..", "FreeHand-Plugin-Running", "zig-out", "bin", name),
     resourcesPath ? path.join(resourcesPath, "freehand", name) : null,
   ].filter(Boolean);
   return candidates.find((candidate) => {

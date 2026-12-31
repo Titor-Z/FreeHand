@@ -1,4 +1,4 @@
-"""FreeHand-Custom 计价器桥接（本地加载层）。
+"""FreeHand-Plugin-Running 计价器桥接（本地加载层）。
 
 集中放置插件体系对官方运行时的全部新增逻辑，官方文件只保留 [freehand-plugins hook] 一行调用：
 - external_pricing(): 读取计价器发布的 ~/.FreeHand/pricing.json（按连接 id + 模型名命中，mtime 缓存）；
@@ -9,7 +9,7 @@
 - serve_plugin_asset() / ticket_scope_allowed() / ticket_allows_plugin(): 插件界面静态资源与一次性票据；
 - history_page_limits(): 会话历史分页窗口上限（默认 10 轮 / 160 行 / 200KB），只渲染最近视窗附近的消息。
 
-说明与上游合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
+说明与上游合并流程见 FreeHand-Plugin-Running/docs/UPSTREAM.md。
 """
 from __future__ import annotations
 

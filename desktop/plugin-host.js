@@ -1,6 +1,6 @@
-// FreeHand-Custom 插件宿主（本地加载层）：插件 sidecar 生命周期、插件 IPC、权限流转、共享状态推送与冒烟扩展。
+// FreeHand-Plugin-Running 插件宿主（本地加载层）：插件 sidecar 生命周期、插件 IPC、权限流转、共享状态推送与冒烟扩展。
 // 属于本地新增文件，不修改官方逻辑；main.js / preload.js 仅通过 [freehand-plugins hook] 调用本模块。
-// 说明与合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
+// 说明与合并流程见 FreeHand-Plugin-Running/docs/UPSTREAM.md。
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

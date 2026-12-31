@@ -1,0 +1,13 @@
+{
+  "summary": {
+    "total": 137.5,
+    "main": 46.4,
+    "gpu": 37.1,
+    "renderer_main": 40.8,
+    "notice_renderer": 0.0,
+    "audio": 0.0,
+    "network": 12.3,
+    "sidecar": 0.9,
+    "other": 0.0
+  }
+}

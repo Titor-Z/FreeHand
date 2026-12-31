@@ -26,9 +26,9 @@ let unseenTurns = 0, taskbarArt;
 let serviceBin = null, restarting = null, serviceStale = false;
 let address = null;                                   // the page's address, token included
 let allowedOrigin = null;                             // updated whenever keepServer starts a server on a new port
-// [freehand-plugins hook] 本地插件宿主：插件 sidecar、插件 IPC、权限流转与冒烟扩展，见 FreeHand-Custom/docs/UPSTREAM.md
+// [freehand-plugins hook] 本地插件宿主：插件 sidecar、插件 IPC、权限流转与冒烟扩展，见 FreeHand-Plugin-Running/docs/UPSTREAM.md
 const pluginHost = require("./plugin-host").install({ app, ipcMain, dialog, currentWindow: () => win, trusted, assertTrusted });
-// [freehand-plugins hook] 性能调优：Chromium/V8 启动参数，见 FreeHand-Custom/docs/UPSTREAM.md
+// [freehand-plugins hook] 性能调优：Chromium/V8 启动参数，见 FreeHand-Plugin-Running/docs/UPSTREAM.md
 require("./plugin-performance").install(app);
 
 // An app started from the Finder or a launcher does not get the shell's PATH, so the usual install locations are

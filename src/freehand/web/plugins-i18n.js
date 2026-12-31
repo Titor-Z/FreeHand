@@ -1,5 +1,5 @@
-// FreeHand-Custom 插件界面的中文词条（本地增量）：由 i18n.js 通过 [freehand-plugins hook] 合并，
-// 不修改官方 i18n.js 的词条内容。说明与合并流程见 FreeHand-Custom/docs/UPSTREAM.md。
+// FreeHand-Plugin-Running 插件界面的中文词条（本地增量）：由 i18n.js 通过 [freehand-plugins hook] 合并，
+// 不修改官方 i18n.js 的词条内容。说明与合并流程见 FreeHand-Plugin-Running/docs/UPSTREAM.md。
 window.freehandPluginsI18n = {
   patterns: [
     [/^Catalog (.+) · (\d+) capabilities$/, "能力目录 $1 · $2 项能力"],

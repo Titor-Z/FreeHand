@@ -1,4 +1,4 @@
-// FreeHand-Custom 模型选框适配层（本地新增文件，见 FreeHand-Custom/docs/UPSTREAM.md）。
+// FreeHand-Plugin-Running 模型选框适配层（本地新增文件，见 FreeHand-Plugin-Running/docs/UPSTREAM.md）。
 // 声明 ui.model_picker 的插件启用时，接管输入框上的模型选框：一个统一列表展示所有连接的模型，
 // 按连接分组、顶部搜索、骨架屏、分组滚动到视口才拉取模型、关闭时释放弹层与观察器；悬浮卡片显示
 // 思考强度与上下文窗口并可直接切换（写入插件偏好）；底部入口打开插件的批量偏好对话框。

@@ -1,6 +1,6 @@
-// FreeHand-Custom 插件设置界面层（本地增量）：Plugins / Permissions 设置页、插件详情、计费货币、
+// FreeHand-Plugin-Running 插件设置界面层（本地增量）：Plugins / Permissions 设置页、插件详情、计费货币、
 // 动态插件分组与插件页宿主（同源动态 import 插件 ui/index.js）、共享状态客户端与权限询问框。
-// 由 index.html / app.js 通过 [freehand-plugins hook] 加载；不改官方业务逻辑。见 FreeHand-Custom/docs/UPSTREAM.md。
+// 由 index.html / app.js 通过 [freehand-plugins hook] 加载；不改官方业务逻辑。见 FreeHand-Plugin-Running/docs/UPSTREAM.md。
 (() => {
   // 共享工具：由 app.js 的 FreeHandPlugins.install() 注入（el、card、toggle、seg、toast、confirmDialog、openDialog、api、withTicket）。
   let H = null;

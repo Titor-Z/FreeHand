@@ -1,5 +1,5 @@
 // 本地插件性能调优（Electron 主进程）：Chromium/V8 启动参数、窗口 webPreferences 与通知窗口空闲回收。
-// [freehand-plugins hook] 全部实现集中在本文件，官方文件只保留单行哨兵调用，见 FreeHand-Custom/docs/UPSTREAM.md。
+// [freehand-plugins hook] 全部实现集中在本文件，官方文件只保留单行哨兵调用，见 FreeHand-Plugin-Running/docs/UPSTREAM.md。
 
 /** 通知窗口空闲回收器：通知清空隐藏后延迟销毁窗口，释放渲染进程与音频服务内存。 */
 class NoticeReleaser {
