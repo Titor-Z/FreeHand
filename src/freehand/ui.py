@@ -46,7 +46,8 @@ from freehand import (__version__, attachments, brand, cli, connections, export,
                       session, style, tui, updates, usercommands)
 from freehand.runtime import auth, osutil, providers
 from freehand.runtime.agent import PRICING, Agent, Cancelled, SessionBusy, base_model, image_part, plan_signs
-from freehand.pricing_bridge import published_currency   # [freehand-plugins hook]
+from freehand.pricing_bridge import published_currency
+from freehand import pricing_bridge  # [freehand-plugins hook]   # [freehand-plugins hook]
 from freehand.snapshots import SnapshotConflict, SnapshotError, Snapshots, warm_async
 from freehand.terminal_theme import TerminalTheme
 
@@ -3435,7 +3436,8 @@ def models_reply(cfg: dict[str, Any]) -> dict[str, Any]:
     synced = session.synced_efforts()
     return {"models": models, "current": cfg.get("model"), "models_scope": models_scope(cfg),
             "efforts": {name: session.model_efforts(cfg, name, synced=synced)
-                        for name in models if isinstance(name, str)}}
+                        for name in models if isinstance(name, str)},
+            "context_windows": pricing_bridge.model_context_windows(models)}  # [freehand-plugins hook] 模型偏好插件：上下文上限
 
 
 def models_now(cfg: dict[str, Any]) -> list[str]:

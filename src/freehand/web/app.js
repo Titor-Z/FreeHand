@@ -3084,6 +3084,7 @@ function setState(state) {
   drawModel();
   $("more").disabled = !state;
   if (state) $("new").removeAttribute("aria-current"); else $("new").setAttribute("aria-current", "page");
+  window.FreeHandModelPicker?.reconcile?.(state);   // [freehand-plugins hook] 模型偏好插件：会话状态变化时校准模型偏好
   if (!state) { setChanges(null); hint(); return; }
   hint();
 }
@@ -4540,7 +4541,7 @@ async function ensureSession(onOpen) {
   const chosen = view.next || {};                     // picked on the new-session page: now the session's
   view.next = null;
   keep("next", null);
-  for (const key of ["model", "reasoning_effort"]) {
+  for (const key of ["model", "reasoning_effort", "context_window"]) {   // [freehand-plugins hook] 模型偏好插件：新会话一并应用上下文窗口
     if (chosen[key] && chosen[key] !== view.state[key]
         && (key !== "model" || chosen.models_scope === view.state.models_scope)) {
       const { state } = await api(at("config"), { key, value: chosen[key] });
@@ -5424,6 +5425,7 @@ function syncModels() {
   view.modelsError = null;
   view.modelsLoading = null;
   view.modelEfforts = {};
+  view.contextWindows = {};   // [freehand-plugins hook] 模型偏好插件：模型上下文上限
   const pop = document.querySelector(".pop.models");
   // The picker's own activation changes the scope while it stays open. External changes still dismiss it.
   if (pop && (view.session || pop.dataset.activating !== pickerConnection())) closeMenus();
@@ -5445,6 +5447,7 @@ function prefetchModels() {
       }
       view.models = got.models || [];
       view.modelEfforts = got.efforts || {};
+      view.contextWindows = got.context_windows || {};   // [freehand-plugins hook] 模型偏好插件：模型上下文上限
       view.modelsError = null;
       drawModel();                                  // the chip can now tell whether its prefix distinguishes a source
     })
@@ -5520,6 +5523,7 @@ async function moveConversation(source, model) {
 async function setEffort(effort) {
   if (!view.session) chooseNext("reasoning_effort", effort);
   else setState((await api(at("config"), { key: "reasoning_effort", value: effort })).state);
+  await window.FreeHandModelPicker?.rememberEffort(modelConnection(), modelNow(), effort);   // [freehand-plugins hook] 模型偏好插件：手动切换思考强度写回偏好
 }
 function effortNow() {
   if (!view.state) return nextModel().reasoning_effort;
@@ -5547,6 +5551,7 @@ function pickModelAndEffort() {
   syncModels();
   const anchor = $("model");
   if (toggleMenuClosed(anchor)) return;
+  if (window.FreeHandModelPicker?.takeoverPicker?.(anchor)) return;   // [freehand-plugins hook] 模型偏好插件：接管为统一模型列表选框
   closeMenus();
   view.menuFrom = anchor;
   anchor.setAttribute("aria-expanded", "true");
@@ -5586,6 +5591,17 @@ function pickModelAndEffort() {
   let browsing = initial, searchFrom = initial, shown = [], at = -1, lastQuery = null;
   let navigating = false, saving = false;
   const query = () => search.value.trim().toLowerCase();
+  // [freehand-plugins hook] 模型偏好插件：弹层底部添加「管理模型…」入口（插件未启用时隐藏）
+  window.FreeHandModelPicker?.extendPicker(pop, {
+    connection: () => browsing.id,
+    connectionName: () => browsing.name,
+    models: () => (browsing.models || view.models || []).slice(),
+    current: () => (browsing.id === pickerConnection() ? modelNow() : browsing.current),
+    effortsFor: (name) => browsing.efforts?.[name] || effortsFor(name),
+    windowFor: (name) => (browsing.contextWindows || view.contextWindows || {})[name] ?? null,
+    labelFor: (name) => modelLabel(name),
+    onChange: () => { if (pop.isConnected) render(); },
+  });
   const place = () => {
     const box = anchor.getBoundingClientRect();
     const room = Math.max(box.top, innerHeight - box.bottom) - 16;
@@ -5625,6 +5641,7 @@ function pickModelAndEffort() {
     if (source.id === pickerConnection()) await chooseModel(name);
     else if (view.session) {
       await moveConversation(source, name);
+      await window.FreeHandModelPicker?.applyModel(source.id, name);   // [freehand-plugins hook] 模型偏好插件：切换连接后应用模型偏好
       closeMenus();                                 // the conversation's own list is another one now
       input.focus();
       return;
@@ -5637,6 +5654,7 @@ function pickModelAndEffort() {
         if (pop.isConnected && source.id === pickerConnection()) updateActive(source);
       });
     }
+    await window.FreeHandModelPicker?.applyModel(source.id, name);   // [freehand-plugins hook] 模型偏好插件：选中模型后应用模型偏好
     browsing = source;
     if (!close && query()) sources.forEach(discover);
   }, close);
@@ -5709,6 +5727,7 @@ function pickModelAndEffort() {
       }
       if (!source.models) { loading = true; continue; }
       const available = new Set(source.models);
+      window.FreeHandModelPicker?.filterList(source.id, available, source.id === pickerConnection() ? modelNow() : null);   // [freehand-plugins hook] 模型偏好插件：隐藏未显示的模型
       const fallback = source.id === pickerConnection() ? modelNow() : source.current;
       if (!available.size && fallback) available.add(fallback);
       const stars = new Set(modelFavorites(source.id).filter((name) => available.has(name)));
@@ -5760,7 +5779,7 @@ function pickModelAndEffort() {
   list.addEventListener("pointerleave", () => { if (deferred) render(); });
   const updateActive = (source) => {
     Object.assign(source, { models: view.models, current: modelNow(), error: view.modelsError,
-                            efforts: view.modelEfforts });
+                            efforts: view.modelEfforts, contextWindows: view.contextWindows });   // [freehand-plugins hook] 含模型上下文上限
     onDiscovery();
   };
   // Discovery for other services is on demand. A closed panel never shares its callbacks with a later one.
@@ -5770,6 +5789,7 @@ function pickModelAndEffort() {
     try {
       const data = await fetchConnectionModels(source.id);
       Object.assign(source, { models: data.models || [], current: data.current, efforts: data.efforts });
+      source.contextWindows = data.context_windows || {};   // [freehand-plugins hook] 模型偏好插件：跨连接模型上下文上限
     } catch (err) { source.error = err.message; }
     source.loading = false;
     if (pop.isConnected && (query() || source === browsing)) onDiscovery();
@@ -5885,6 +5905,27 @@ function pickEffort(anchor) {
     effortName(effort, offered).toLowerCase() + (effort === effortNow() ? "  ✓" : ""),
     guard(async () => { await setEffort(effort); input.focus(); })])]);
 }
+
+// [freehand-plugins hook] 模型选框适配层：注入宿主操作，模型偏好插件据此过滤模型、应用偏好与打开管理对话框
+window.FreeHandModelPicker?.attach({
+  api, withTicket, closeMenus, toast, fitEffort, withCwd,
+  view: () => view,
+  modelNow: () => modelNow(), modelConnection: () => modelConnection(),
+  pickerConnection: () => pickerConnection(), pickerName: () => pickerName(),
+  effortsFor: (model) => effortsFor(model), effortNow: () => effortNow(), modelLabel: (model) => modelLabel(model),
+  fetchModels: () => fetchModels(),
+  chooseNext: (key, value) => chooseNext(key, value), drawModel: () => drawModel(),
+  applyConfig: async (key, value) => { const reply = await api(at("config"), { key, value }); setState(reply.state); },
+  beginMenu: (anchor) => { closeMenus(); view.menuFrom = anchor; anchor.setAttribute("aria-expanded", "true"); },
+  endMenu: () => leaveMenu(), watchMenu: (pop, anchor) => watchMenu(pop, anchor),
+  focusInput: () => input.focus(),
+  pickModel: async (source, model) => {
+    if (source.id === pickerConnection()) await chooseModel(model);
+    else if (view.session) await moveConversation({ id: source.id, name: source.name }, model);
+    else await chooseConnectionModel({ id: source.id, name: source.name, profile: { id: source.id, ...source } }, model);
+    await window.FreeHandModelPicker?.applyModel(source.id, model);
+  },
+});
 
 // ---- the drawer: changes, context ---------------------------------------------------------------------------------
 let drawerFocusFrom = null;

@@ -178,6 +178,7 @@ function permissionDialog(request) {
         }
         if (C.alive()) C.draw();
         void refreshPluginTabs?.();
+        window.FreeHandModelPicker?.refresh?.();   // 模型选框插件随插件列表刷新（启用/停用/权限变化立即生效）
       };
       // 重新加载插件（热替换）：sidecar 从记录的源目录重新复制并原子切换，已激活插件自动重启，界面模块缓存失效。
       const reloadPlugins = async () => {
@@ -210,8 +211,12 @@ function permissionDialog(request) {
       };
       // 选择本地插件目录后安装；取消选择不改变列表。
       const installFromFolder = async () => {
-        const dir = await window.freehand.plugins.pickFolder();
-        if (dir) await runPluginAction("install", () => window.freehand.plugins.install(dir), "Plugin installed");
+        try {
+          const dir = await window.freehand.plugins.pickFolder();
+          if (dir) await runPluginAction("install", () => window.freehand.plugins.install(dir), "Plugin installed");
+        } catch (error) {
+          toast(error.message || String(error));
+        }
       };
       // 设置单个权限模式：插件保持启用，仅同步受限行为。
       const setPluginPermission = async (id, capability, mode) => {

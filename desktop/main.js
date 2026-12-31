@@ -500,7 +500,7 @@ async function launchWithRecovery() {
         await replayRecovery();
         createWindow(address + (readState().session || ""));
         keepServer(serviceBin);
-        if (!DEVELOPMENT && !SMOKE) setTimeout(() => checkUpdates(), 15000);
+        if (!DEVELOPMENT && !SMOKE && !(process.platform === "darwin" && require("./package.json").freehandMacSigned !== true)) setTimeout(() => checkUpdates(), 15000);   // [freehand-plugins hook] 本地 ad-hoc Mac 构建跳过启动自动更新提示
         return;
       } catch (failure) { error = failure.message; }
     } else error = "The bundled CLI is missing. Reinstall Freehand, or choose an existing CLI for development.";

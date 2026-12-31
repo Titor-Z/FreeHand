@@ -240,3 +240,10 @@ def history_page_limits(query: dict[str, Any]) -> dict[str, int]:
         return max(low, min(high, value))
     return {"max_turns": clamp("turns", 10, 1, 32), "max_lines": clamp("lines", 160, 20, 420),
             "max_bytes": clamp("bytes", 200 * 1024, 16 * 1024, 512 * 1024)}
+
+
+def model_context_windows(names: list[Any]) -> dict[str, Any]:
+    """模型偏好插件：返回每个模型的上下文上限（读会话目录缓存，不触发网络）。"""
+    from freehand import session
+    cache = session.models_cache().get("models") or {}
+    return {name: session.context_window(name, cache=cache) for name in names if isinstance(name, str)}

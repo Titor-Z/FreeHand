@@ -1412,6 +1412,9 @@ class Controller:
                 value = validate(value)
             except ValueError as exc:
                 raise ControlError(str(exc)) from None
+        elif key == "context_window":                # [freehand-plugins hook] 模型偏好插件：允许设置上下文窗口上限
+            if type(value) is not int or not (1 <= value <= 100_000_000):
+                raise ControlError("context_window must be a positive token count.")
         elif key not in ("model", "reasoning_effort") or not isinstance(value, str) or not value:
             raise ControlError(f"{key} cannot be set here.")
         with self.lock:
@@ -1446,5 +1449,5 @@ class Controller:
         self.mine()                                  # a switch of API is journaled
         if key in ("model", "reasoning_effort"):
             session.save_session_setting(self.agent.cfg, key, value)
-        else:
+        elif key != "context_window":                # [freehand-plugins hook] 上下文窗口由插件偏好管理，不写入全局默认
             session.save_setting(key, value)

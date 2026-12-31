@@ -132,7 +132,9 @@ ipcMain.handle("plugins-list", async (event) => {
 // 安装包目录选择：不写入工作目录记忆，避免影响新会话的默认文件夹。
 ipcMain.handle("plugins-pick-folder", async (event) => {
   assertTrusted(event);
-  const picked = await dialog.showOpenDialog(win, { title: "Choose a plugin folder", properties: ["openDirectory"] });
+  const target = currentWindow();
+  if (!target || target.isDestroyed()) return null;
+  const picked = await dialog.showOpenDialog(target, { title: "Choose a plugin folder", properties: ["openDirectory"] });
   return picked.canceled || !picked.filePaths.length ? null : picked.filePaths[0];
 });
 ipcMain.handle("plugins-install", async (event, sourceDir) => {
