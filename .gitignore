@@ -17,3 +17,18 @@ node_modules/
 # Self-contained desktop CLI build output
 /desktop/runtime/
 /desktop/.pyinstaller/
+
+# 宿主适配层：源码在 FreeHand-Plugin-Running/host/，由 scripts/sync_host_adapters.sh 同步
+/desktop/plugin-host.js
+/desktop/plugin-performance.js
+/desktop/plugin-preload.js
+/desktop/plugin-sidecar.js
+/src/freehand/pricing_bridge.py
+/src/freehand/web/plugins.js
+/src/freehand/web/plugins.css
+/src/freehand/web/plugins-i18n.js
+/src/freehand/web/plugin-model-picker.js
+/src/freehand/web/plugin-code-highlight.js
+/src/freehand/web/plugin-lazy-markdown.js
+/src/freehand/web/plugin-lifecycle.js
+/src/freehand/web/plugin-memory-release.js

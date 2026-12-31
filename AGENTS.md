@@ -11,7 +11,6 @@
 | todoID | todoName | TodoContent | TaolunID |
 |---|---|---|---|
 | TDe4b0c2f1-8a7d-4c63-b5e9-2f1a9d6c3b70 | 官方性能优化插件 performance | 新建官方插件 `performance`（中文名「性能优化」）：设置页逐项列出性能优化与开关（视口外 Markdown 延迟渲染、大代码块延迟高亮、空闲内存释放、关闭界面释放 DOM、Electron 启动调优、通知窗口空闲销毁、历史分页窗口限制）；开关存共享状态；停用/卸载回到官方默认；重启生效项在界面标注。 | TL20270101T054500 |
-| TD9a7e5d13-4c2b-4f86-a1d0-6b3e8f2c5a94 | 宿主适配层内置迁移 | 将 Electron 启动调优、通知窗口销毁、历史分页限制、网关回传费用、模型选框适配从 FreeHand 业务文件抽入运行时宿主适配层，FreeHand 只保留单行哨兵；同时删除旧 `plugin-*` 性能实现文件（迁入插件后）。 | TL20270101T054500 |
 | TDc2f8a6b4-7d1e-4a39-9e5c-0a6d3b1f8e72 | 能力目录 v2：渲染 Hook 与性能开关 | 新增能力 `ui.render_hook`（消息渲染、代码高亮、抽屉/对话框关闭、空闲等通用钩子）与 `host.performance`（允许插件读写运行时性能开关并告知生效时机）；同步更新 `docs/CONTRACTS.md` 与能力目录 `fh-cap:1`。 | TL20270101T054500 |
 | TD3195eb5a-e05e-4776-b624-805b52fd5cde | GitHub Actions 编译与发布流水线 | 运行时仓库：Zig 单测与发布 sidecar 二进制；插件仓库：逐目录校验 manifest 并打包/发布；FreeHand 仓库：绑定 sidecar 版本后编译 macOS 应用并发布 Release，`CHANGELOG` 作为发布说明来源。 | TL20270101T053500 |
 | TDe8ccaff0-7128-4ecf-9a7f-789c1630d16b | 能力目录 v2 通用界面插槽 | 将硬编码挂点（设置页、用量页、模型选框）抽象为具名插槽（`settings.section`、`workbench.panel`、`modelPicker.decorate`、`statusBar.item`、`message.action`、`drawer.section` 等），插件声明并渲染，宿主只负责调用与撤销。 | TL20270101T053500 |
@@ -28,6 +27,7 @@
 
 | todoID | todoName | TodoContent | TaolunID |
 |---|---|---|---|
+| TD9a7e5d13-4c2b-4f86-a1d0-6b3e8f2c5a94 | 宿主适配层内置迁移 | Electron / Python / Web 宿主适配文件从 FreeHand 迁入 `FreeHand-Plugin-Running/host/`（desktop、python、web 三组，含 `host/README.md` 映射表）；FreeHand 仓库不再跟踪适配文件（加入 `.gitignore`），新增 `scripts/sync_host_adapters.sh` 并在 `verify.py`、`sync_upstream.sh` 前自动同步。验证：同步后钩子检查 14 官方文件/13 新增文件/70 哨兵、`bun test tests/plugin_host` 10 项通过、`py_compile` 通过。 | TL20270101T054500 |
 | TD1b9188f7-c9c5-409c-877b-0205ab4e5167 | 运行时仓库独立 | 从 FreeHand-Custom 拆出 `Titor-Z/FreeHand-Plugin-Running`：仅保留 Zig sidecar 源码（`src/`、`build.zig`）、运行时文档、冒烟测试与验证脚本；新增 `src/core/version.zig` 运行时版本 `0.1.0`。验证：`zig build test`、`zig build`、`bun test`（2 项 sidecar 冒烟）通过。 | TL20270101T053500 |
 | TDa8c56055-b0f8-400e-814e-77fa75b4c5af | 插件集合仓库独立 | 建立 `Titor-Z/FreeHand-Plugins`：`price-manager/`、`model-prefs/`、`usage-view/` 各为一级目录；不设索引与集合元数据，每个目录自持 `manifest.version` 与 `engines.running`；界面测试随插件目录归档（`price-manager/tests/ui.test.js`、`model-prefs/tests/prefs.test.js`）。验证：`bun test` 8 项通过。 | TL20270101T053500 |
 | TD5c9305e0-5745-4164-b4c3-0dbcc21fc67f | FreeHand fork 宿主壳整理 | `Titor-Z/FreeHand` 推送 `main` 与 `local/plugins`；新增 `docs/UPSTREAM.md`、`docs/Taolun.md`、`docs/Release.md`、`CHANGELOG`、脚本（`check_hooks.py`、`sync_upstream.sh`、`build_dev_app.sh`、`perf_report.py`、`verify.py`、`check_gateway_cost.py`）与插件宿主测试（`tests/plugin_host/`）；开发态 sidecar 路径指向 `../FreeHand-Plugin-Running/zig-out/bin/`。验证：钩子检查 14 官方文件/13 新增文件/70 哨兵；`bun test tests/plugin_host` 10 项通过。 | TL20270101T053500 |

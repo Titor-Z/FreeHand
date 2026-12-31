@@ -24,6 +24,7 @@ def run(name: str, command: list[str]) -> bool:
 def main() -> int:
     args = sys.argv[1:]
     steps: list[tuple[str, list[str]]] = [
+        ("同步宿主适配层", ["sh", "scripts/sync_host_adapters.sh"]),
         ("钩子检查", [sys.executable, "scripts/check_hooks.py"]),
         ("插件宿主测试", ["bun", "test", "tests/plugin_host"]),
     ]

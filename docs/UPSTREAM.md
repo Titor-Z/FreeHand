@@ -36,15 +36,21 @@ scripts/sync_upstream.sh
 
 脚本会 fetch、rebase、运行 `scripts/check_hooks.py`，并在 `../FreeHand-Plugin-Running` 运行 Zig 与 bun 测试。
 
-## 钩子与新增文件
+## 钩子与宿主适配层
 
-官方文件只允许出现带 `[freehand-plugins hook]` 哨兵的单行调用；插件宿主实现放在新增文件中：
+官方文件只允许出现带 `[freehand-plugins hook]` 哨兵的单行调用；宿主适配层源码统一放在 `FreeHand-Plugin-Running/host/`：
 
-- `desktop/plugin-host.js`、`plugin-sidecar.js`、`plugin-preload.js`、`plugin-performance.js`
-- `src/freehand/pricing_bridge.py`
-- `src/freehand/web/plugins.js`、`plugins.css`、`plugins-i18n.js`、`plugin-*.js`
+- `host/desktop/`：`plugin-host.js`、`plugin-sidecar.js`、`plugin-preload.js`、`plugin-performance.js`
+- `host/python/`：`pricing_bridge.py`
+- `host/web/`：`plugins.js`、`plugins.css`、`plugins-i18n.js` 与渲染层 `plugin-*.js`
 
-`python3 scripts/check_hooks.py` 校验全部哨兵与新增文件是否齐全。
+本仓库不跟踪这些文件（已加入 `.gitignore`）。克隆后、构建或验证前运行：
+
+```sh
+scripts/sync_host_adapters.sh
+```
+
+`python3 scripts/check_hooks.py` 校验全部哨兵与同步到位的适配文件。
 
 ## 已知遗留
 
