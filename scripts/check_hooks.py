@@ -24,7 +24,7 @@ REQUIRED = {
         r'FREEHAND_PERF_PROFILE',
     ],
     "desktop/notice.js": [r'require\("\./plugin-performance"\)\.releaseNotice\(win\)'],
-    "src/freehand/web/index.html": [r"/plugins\.css", r"/plugins\.js", r"/plugins-i18n\.js", r"/plugin-model-picker\.js"],
+    "src/freehand/web/index.html": [r"/plugins\.css", r"/plugins\.js", r"/plugins-i18n\.js", r"/plugin-model-picker\.js", r"/plugin-theme\.js"],
     "src/freehand/web/md.js": [r"window\.FreeHandRenderHooks\?\.code\(code, lang\)"],
     "src/freehand/web/app.js": [
         r"FreeHandPlugins\?\.extendSettings\(",
@@ -69,6 +69,7 @@ NEW_FILES = [
     "src/freehand/pricing_bridge.py",
     "src/freehand/web/plugins.js", "src/freehand/web/plugins.css", "src/freehand/web/plugins-i18n.js",
     "src/freehand/web/plugin-model-picker.js",
+    "src/freehand/web/plugin-theme.js",
 ]
 
 

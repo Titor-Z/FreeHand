@@ -5,11 +5,19 @@
 # 抢单实例锁、不会共用后台服务。首次运行自动复制种子数据。
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"             # FreeHand-Plugin-Running
-FH="$ROOT/../FreeHand"                                # 官方 FreeHand 本地分支
+FH="$(cd "$(dirname "$0")/.." && pwd)"               # 官方 FreeHand 本地分支
+RUNTIME="${FREEHAND_PLUGIN_RUNNING:-$FH/../FreeHand-Plugin-Running}"   # 插件运行时仓库（sidecar 与宿主适配层）
 DIST_DIR="$FH/desktop/dist/mac"
 DIST="$DIST_DIR/FreehandDev.app"
-TEMPLATE="${FREEHAND_APP_TEMPLATE:-/Applications/Freehand.app}"   # 仅读取作 Electron 基座模板，不修改
+# 仅读取作 Electron 基座模板，不修改：优先用已解包的 dist 内 Freehand.app（含 Resources/app），
+# 其次才是全局安装（新版为 app.asar 打包，无法直接拷贝 Resources/app）。
+if [ -n "${FREEHAND_APP_TEMPLATE:-}" ]; then
+  TEMPLATE="$FREEHAND_APP_TEMPLATE"
+elif [ -d "$DIST_DIR/Freehand.app/Contents/Resources/app" ]; then
+  TEMPLATE="$DIST_DIR/Freehand.app"
+else
+  TEMPLATE="/Applications/Freehand.app"
+fi
 DEV_HOME="${FREEHAND_DEV_HOME:-$HOME/.freehand-dev}"
 DEV_USER_DATA="${FREEHAND_DEV_USER_DATA:-$HOME/Library/Application Support/FreehandDev}"
 
@@ -95,7 +103,7 @@ echo "==> ad-hoc 签名"
 codesign --force --deep --sign - "$DIST" >/dev/null 2>&1
 
 echo "==> 只结束旧的开发版进程，不触碰全局安装"
-for pid in $(ps ax -o pid=,command= | awk '/desktop\/dist\/mac\/Freehand/ && !/awk/ {print $1}'); do kill -9 "$pid" 2>/dev/null || true; done
+for pid in $(ps ax -o pid=,command= | awk '$2 ~ /FreehandDev\.app\/Contents\/MacOS\/Freehand$/ {print $1}'); do kill -9 "$pid" 2>/dev/null || true; done
 # 结束开发数据目录自己的后台服务（从 $DEV_HOME/web.json 取 pid）
 if [ -f "$DEV_HOME/web.json" ]; then
   DEV_DAEMON=$(python3 - "$DEV_HOME/web.json" <<'PY'

@@ -116,6 +116,7 @@
       || root.classList.contains("splashing") || !window.freehandPen) return false;
     const brand = box.querySelector(".welcome-brand"), tagline = box.querySelector(".welcome-tagline");
     if (!brand) return false;
+    if (window.FreeHandTheme?.skipsWelcomeMotion?.()) return false;   // [freehand-plugins hook] 皮肤接手欢迎页图形时关闭笔迹动画
     const holders = [brand, tagline].filter(Boolean);
     for (const h of holders) h.classList.add("writing");
     let over = false;
@@ -129,7 +130,8 @@
     };
     const end = tagline ? T.line[1] : Math.max(T.word[1], T.still[1]);
     setTimeout(settle, end + 4000);  // whatever goes wrong, the page is never left without its logo
-    Promise.all([load("/splash.svg"), load("/logo-on-light.svg"), tagline ? load("/welcome-tagline.svg") : null])
+    // [freehand-plugins hook] 皮肤适配：vector 皮肤资产优先用于笔迹动画
+    Promise.all([load(window.FreeHandTheme?.assetSrc?.("splash") ?? "/splash.svg"), load(window.FreeHandTheme?.assetSrc?.("brand") ?? "/logo-on-light.svg"), tagline ? load(window.FreeHandTheme?.assetSrc?.("tagline") ?? "/welcome-tagline.svg") : null])
       .then(([logoSrc, stillSrc, lineSrc]) => {
         if (over || !box.isConnected) return settle();
         const logoMark = stillSrc.match(/<path[^>]* d="([^"]+)"/)[1];  // the first path of the logo is its mark

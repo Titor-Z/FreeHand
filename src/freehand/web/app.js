@@ -4023,6 +4023,7 @@ function welcome(still = false) {
       if (box.isConnected && !view.session && document.activeElement === input && !input.value) input.blur();
     });
     setupSeen = true;
+    window.FreeHandTheme?.decorateWelcome?.(box);   // [freehand-plugins hook] 皮肤适配：欢迎页品牌图与欢迎语
     return box;
   }
   const title = el("h2", "welcome-title welcome-tagline");
@@ -4045,6 +4046,7 @@ function welcome(still = false) {
     where.addEventListener("click", () => pickProject(where));
     box.append(where);
   }
+  window.FreeHandTheme?.decorateWelcome?.(box);   // [freehand-plugins hook] 皮肤适配：欢迎页品牌图与欢迎语
   return box;
 }
 

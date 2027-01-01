@@ -36,7 +36,8 @@
   // milliseconds, after the film's 28.0 to 31.0 s, then the flight to the sidebar
   const T = { draw: [100, 1600], shift: [1300, 2600], word: [1700, 3000], move: [3300, 4150] };
 
-  fetch("/splash.svg").then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((src) => {
+  // [freehand-plugins hook] 皮肤适配：vector 皮肤启动图优先用于开场笔迹动画
+  fetch(window.FreeHandTheme?.assetSrc?.("splash") ?? "/splash.svg").then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((src) => {
     overlay.innerHTML = src;
     const svg = overlay.querySelector("svg"), mark = svg.querySelector(".mark"), word = svg.querySelector(".word");
     const markPaths = [...mark.querySelectorAll("path")], wordPath = word.querySelector("path");

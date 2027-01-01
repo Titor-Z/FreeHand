@@ -1,1 +1,5 @@
-（尚无发布版本）
+## freehand-v0.2.0-plugin.1 (2027-01-01)
+
+- 新增皮肤渲染层适配文件 `src/freehand/web/plugin-theme.js`（随宿主适配层同步），在 `<head>` 加载以早于启动动画；哨兵钩子覆盖欢迎页品牌/标语/欢迎语、启动页取图与笔迹动画跳过。
+- `scripts/check_hooks.py` 登记 `plugin-theme.js` 与 index.html 锚点；`scripts/build_dev_app.sh` 修正运行时路径、模板选择与进程清理规则。
+- 配套能力与协议见 FreeHand-Plugin-Running `v0.2.0`。
