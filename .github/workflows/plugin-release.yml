@@ -98,6 +98,9 @@ jobs:
       - name: Select Python on Windows
         if: runner.os == 'Windows'
         run: echo "UV_PYTHON=3.12" >> "$GITHUB_ENV"
+      - name: Select Python on macOS
+        if: runner.os == 'macOS'
+        run: echo "UV_PYTHON=3.12" >> "$GITHUB_ENV"
       - name: Sync host adapters from runtime repo
         run: sh scripts/sync_host_adapters.sh "$GITHUB_WORKSPACE/freehand-runtime"
       - name: Build runtime sidecar
